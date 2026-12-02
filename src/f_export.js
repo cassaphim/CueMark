@@ -287,7 +287,7 @@ async function saveFile(name, data, mime) {
   if (hosted()) {
     const d = await downloads();
     if (!d) return toast('Downloads are not available in this view. Use Copy script text instead.');
-    try { await d.save({filename: name, data: typeof data === 'string' ? data : new Blob([data], {type: mime})}); toast('Saved ' + name + '.'); }
+    try { await d.save({filename: name, data: typeof data === 'string' ? data : new Blob([data], {type: mime})}); toast('Saved ' + name + '.'); return true; }
     catch (e) {
       if (e && e.code === 'declined') return;
       toast(e && (e.code === 'rejected_extension' || e.code === 'extension_not_enabled') ? 'This view cannot save that kind of file.' : 'The file could not be saved here. Try again in a moment.');
@@ -298,9 +298,9 @@ async function saveFile(name, data, mime) {
   a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   toast('Saved ' + name + '.');
+  return true;
 }
 function projectJSON() { return Object.assign({}, P, {app: 'cuemark', appVersion: VERSION, blocks: H.stack[H.i].b.map(b => ({t: b.t, x: b.x}))}); }
-function saveProjectFile() { saveFile(fileStem() + '.cuemark.json', JSON.stringify(projectJSON(), null, 1), 'application/json'); }
 /* ---------- the two pinned downloads ---------- */
 async function appSource() {
   if (!hosted() && /^https?:$/.test(location.protocol)) {             // on a web host, hand over the exact file being served

@@ -1,9 +1,15 @@
-<div id="app" data-format="film">
-  <header class="bar">
-    <button class="btn icon" id="b-side" type="button" aria-label="Show or hide the index" title="Index"><svg viewBox="0 0 16 16"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M6 2.75v10.5"/></svg></button>
+<div id="app" data-format="film" data-view="home">
+  <nav class="tabsbar" aria-label="Open scripts">
+    <button class="btn icon" id="b-home" type="button" aria-label="Home" aria-pressed="true" title="Home: recent scripts, new, open"><svg viewBox="0 0 16 16"><path d="M2.25 7.5 8 2.5l5.75 5M3.75 6.5v7h8.5v-7M6.75 13.5V9.75h2.5v3.75"/></svg></button>
     <span class="mark">cuemark</span>
     <button class="ver" id="b-ver" type="button" title="Version history"></button>
-    <button class="btn doc" id="b-title" type="button" title="Go to the title page"><span id="doc-name">Untitled script</span></button>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Open scripts"></div>
+    <button class="btn icon" id="b-newtab" type="button" aria-haspopup="menu" aria-label="New script or open a file" title="New script or open a file"><svg viewBox="0 0 16 16"><path d="M8 3.25v9.5M3.25 8h9.5"/></svg></button>
+  </nav>
+
+  <header class="bar">
+    <button class="btn icon" id="b-side" type="button" aria-label="Show or hide the index" title="Index"><svg viewBox="0 0 16 16"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M6 2.75v10.5"/></svg></button>
+    <button class="btn icon" id="b-save" type="button" aria-label="Save to a file" title="Save to a file"><svg viewBox="0 0 16 16"><path d="M3.25 2.25h7.25l3.25 3.25v7.25a1 1 0 0 1-1 1h-9.5a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1zM5.25 2.25v3h4.5M5 13.75v-4.5h6v4.5"/></svg></button>
     <span class="grow"></span>
     <div class="seg" id="fmt" role="group" aria-label="Script format">
       <button type="button" data-f="film" aria-pressed="true">Screenplay</button>
@@ -83,6 +89,20 @@
     <span id="st-save"></span>
     <span class="zoom"><button type="button" id="z-out" aria-label="Smaller page">−</button><output id="z-val">Fit</output><button type="button" id="z-in" aria-label="Larger page">+</button></span>
   </footer>
+
+  <main class="home" id="home" aria-label="Home">
+    <div class="home-in">
+      <section aria-labelledby="h-recent">
+        <div class="home-h"><h2 id="h-recent">Recent</h2><button class="btn sm line" id="b-all" type="button" hidden></button></div>
+        <div class="tiles" id="recent"></div>
+      </section>
+      <section aria-labelledby="h-new">
+        <div class="home-h"><h2 id="h-new">New</h2></div>
+        <div class="tiles" id="starts"></div>
+      </section>
+      <p class="home-foot" id="home-foot"></p>
+    </div>
+  </main>
 </div>
 
 <div class="menu" id="menu" role="menu" hidden></div>
@@ -112,28 +132,11 @@
   </div>
 </dialog>
 
-<dialog id="dlg-new" aria-labelledby="new-h">
-  <form class="dlg" method="dialog" id="new-form">
-    <h2 id="new-h">New script</h2>
-    <p>This replaces the script you have open. Save a project file first if you want to keep it.</p>
-    <fieldset>
-      <legend>Format</legend>
-      <label class="ck"><input type="radio" name="nf" id="nf-film" value="film" checked><span>Screenplay<small>Film layout: scene headings, action, dialogue, transitions</small></span></label>
-      <label class="ck"><input type="radio" name="nf" id="nf-stage" value="stage"><span>Stage play<small>Playscript layout: acts, scenes, setting, stage directions</small></span></label>
-    </fieldset>
-    <fieldset>
-      <legend>Start with</legend>
-      <label class="ck"><input type="radio" name="ns" id="ns-blank" value="blank" checked><span>A blank script</span></label>
-      <label class="ck"><input type="radio" name="ns" id="ns-sample" value="sample"><span>The example script</span></label>
-    </fieldset>
-    <div class="row"><button class="btn line" type="button" id="new-cancel">Cancel</button><button class="btn solid" type="submit">Start new script</button></div>
-  </form>
-</dialog>
-
 <dialog id="dlg-keys" aria-labelledby="keys-h">
   <div class="dlg">
     <h2 id="keys-h">Writing shortcuts</h2>
     <dl class="keys">
+      <dt><span class="mod-key">Ctrl</span> + S</dt><dd id="k-save">Save the script to a file</dd>
       <dt><span class="mod-key">Ctrl</span> + O</dt><dd>Open a text, Word, Pages or project file. Dropping a file on the window works too</dd>
       <dt>Right-click</dt><dd>Add a new element, or change what the current line is</dd>
       <dt>Enter</dt><dd>Start the element that usually comes next</dd>

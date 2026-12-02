@@ -96,12 +96,12 @@ $('#b-more').addEventListener('click', () => {
   if (justShut('more')) return;
   const r = $('#b-more').getBoundingClientRect(), other = P.format === 'film' ? 'stage' : 'film';
   const it = (a, l, hint) => `<button type="button" role="menuitem" data-act="${a}"><span class="lab">${l}</span>${hint ? `<span class="hint">${hint}</span>` : ''}</button>`;
-  openMenu(it('new', 'New script') + it('open', 'Open', 'Text, Word, Pages or project file') + it('save', 'Save a project file') + '<hr>' + it('fmt', 'Switch to ' + F[other].name.toLowerCase() + ' format') + it('keys', 'Shortcuts') + it('ver', 'Version history', 'v' + VERSION),
+  openMenu(it('film', 'New screenplay') + it('stage', 'New stage play') + it('open', 'Open', 'Text, Word, Pages or project file') + it('save', 'Save to a file', (isMac ? 'Cmd' : 'Ctrl') + ' S') + (pick() ? it('saveas', 'Save as', 'Choose a new place') : '') + '<hr>' + it('fmt', 'Switch to ' + F[other].name.toLowerCase() + ' format') + it('keys', 'Shortcuts') + it('ver', 'Version history', 'v' + VERSION),
     r.right - 250, r.bottom + 6, {kind: 'more', owner: 'more', pick(b) {
       const a = b.dataset.act; closeMenu();
-      if (a === 'new') $('#dlg-new').showModal();
+      if (a === 'film' || a === 'stage') newDoc(a);
       else if (a === 'open') $('#file').click();
-      else if (a === 'save') saveProjectFile();
+      else if (a === 'save' || a === 'saveas') saveToFile(a === 'saveas');
       else if (a === 'fmt') switchFormat(other);
       else if (a === 'keys') $('#dlg-keys').showModal();
       else if (a === 'ver') showVersions();
@@ -215,7 +215,8 @@ stage.addEventListener('scroll', () => { hideTip(); if (!scrollQ) scrollQ = requ
 const TP = {title: '#tp-title', desc: '#tp-desc', credit: '#tp-credit', author: '#tp-author', based: '#tp-based', contact: '#tp-contact', draft: '#tp-draft'};
 function syncTitle() {
   const t = clean(P.title.title).trim();
-  $('#doc-name').textContent = t || 'Untitled script';
+  const tab = P && tabOf(P.id);
+  if (tab && tab.title !== t) { tab.title = t; renderTabs(); }
   $('.tp-rule').textContent = '_'.repeat((t || 'Title').length);
 }
 function fillTitle() {
@@ -301,7 +302,6 @@ function jump(el, focus) {
   app.classList.remove('drawer');
 }
 $('.docnav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) jump($('#p-' + b.dataset.go), false); });
-$('#b-title').addEventListener('click', () => { jump($('#p-title'), false); $('#tp-title').focus({preventScroll: true}); });
 $('#ix').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); const sc = b && IX.rows[+b.dataset.i]; if (sc && sc.el.isConnected) jump(sc.el, true); });
 $('#b-scene').addEventListener('click', () => {
   const n = mk('scene', ''); root.append(n); prefill(n); markBlock(n); caretEnd(n); done(); showAC(); app.classList.remove('drawer');
@@ -332,6 +332,7 @@ function applyZoom() {
   const fit = (stage.clientWidth - 34) / 51;                      // a page is 85 characters, which is 51em in Courier
   const fs = ui.zoom ? 16 * ui.zoom : Math.max(9, Math.min(17, fit));
   stage.style.setProperty('--fs', fs.toFixed(2) + 'px');
+  app.style.setProperty('--chrome', Math.round($('.bar').getBoundingClientRect().bottom) + 'px');
   $('#z-val').textContent = ui.zoom ? Math.round(ui.zoom * 100) + '%' : 'Fit';
   placeTicks();
 }

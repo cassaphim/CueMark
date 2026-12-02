@@ -276,12 +276,6 @@ async function pagesRecs(files) {
 }
 
 /* ---- putting an opened file on the page ---- */
-function swapProject(np, label) {
-  const prev = projectJSON(), wasSample = P.sample;
-  loadProject(np); touch();
-  stage.scrollTop = scriptTop();
-  toast(label, {label: 'Undo', run() { loadProject(prev); if (wasSample) { clearTimeout(saveT); store.set(KEY, null); } else touch(); stage.scrollTop = scriptTop(); }});
-}
 async function openFile(f) {
   if (!f) return;
   const name = f.name || 'file', ext = (name.match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase(), stem = name.replace(/\.[^.]+$/, '').replace(/\.(fountain|cuemark)$/i, '');
@@ -301,7 +295,11 @@ async function openFile(f) {
       txt = txt.replace(/^\ufeff/, '');
       if (/^\s*\{\\rtf/.test(txt)) throw userErr('That is an RTF file. Save it as .docx or plain text, then open that.');
       let p = null; try { p = JSON.parse(txt); } catch (e) { p = null; }
-      if (p && Array.isArray(p.blocks)) { p.sample = false; return swapProject(p, 'Opened ' + name + '.'); }
+      if (p && Array.isArray(p.blocks)) {                                         // a project file: the same copy already here just opens, anything else comes in as a new script
+        await flushSave();
+        const twin = p.id && (await lib.list()).find(m => m.id === p.id && m.updatedAt === p.updatedAt);
+        return twin ? await openDoc(twin.id) : await openAsNew(p, 'Opened ' + name + '.');
+      }
       if (p && typeof p === 'object') throw userErr('That file is not a CueMark project.');
       got = textRecs(txt);
     }
@@ -314,7 +312,7 @@ async function openFile(f) {
   const said = new Map();                                                        // anyone who speaks twice or more joins the cast
   for (const b of res.blocks) if (b.t === 'character') { const n = cueName(b.x); if (n) said.set(n, (said.get(n) || 0) + 1); }
   said.forEach((n, who) => { if (n >= 2 && np.cast.length < 40) np.cast.push({id: rid(), name: titleCase(who), desc: '', aliases: '', color: nextColor(np.cast)}); });
-  swapProject(np, `Opened ${name}: ${plural(res.blocks.length, 'line')} formatted` + (np.cast.length ? `, ${plural(np.cast.length, 'character')} tagged.` : '.'));
+  openAsNew(np, `Opened ${name}: ${plural(res.blocks.length, 'line')} formatted` + (np.cast.length ? `, ${plural(np.cast.length, 'character')} tagged.` : '.'));
 }
 $('#file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; openFile(f); });
 $('#b-open').addEventListener('click', () => $('#file').click());

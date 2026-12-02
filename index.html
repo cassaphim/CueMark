@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="version" content="1.2.0">
+<meta name="version" content="1.3.0">
 <title>CueMark Script Writer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -43,11 +43,29 @@ button,input,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
 h2,h3,p{margin:0}
 
-#app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/272px minmax(0,1fr);grid-template-areas:"bar bar" "side stage" "side status"}
+#app{height:100%;display:grid;grid-template:auto auto minmax(0,1fr) auto/272px minmax(0,1fr);grid-template-areas:"tabs tabs" "bar bar" "side stage" "side status"}
+#app[data-view="home"] .bar,#app[data-view="home"] .side,#app[data-view="home"] .stage,#app[data-view="home"] .status,#app[data-view="doc"] .home{display:none}
 #app.no-side{grid-template-columns:0 minmax(0,1fr)}
 #app.no-side .side{display:none}
 
 /* ---------- top bar ---------- */
+/* ---------- tab row: home, logotype, one tab per open script ---------- */
+.tabsbar{grid-area:tabs;display:flex;align-items:center;gap:4px;min-width:0;padding:6px 12px 0;background:var(--desk)}
+#app[data-view="home"] .tabsbar{padding-bottom:6px;border-bottom:1px solid var(--rule)}
+.tabsbar .btn.icon{margin-bottom:6px}
+#app[data-view="home"] .tabsbar .btn.icon{margin-bottom:0}
+.tabsbar .mark,.tabsbar .ver{margin-bottom:6px}
+#app[data-view="home"] .tabsbar .mark,#app[data-view="home"] .tabsbar .ver{margin-bottom:0}
+#b-home[aria-pressed="true"]{background:var(--ink);color:var(--inverse)}
+.tabs{display:flex;align-items:flex-end;align-self:flex-end;gap:2px;min-width:0;margin-left:6px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{display:flex;align-items:center;flex:0 1 220px;min-width:96px;border-radius:8px 8px 0 0;color:var(--ink-2)}
+.tab:not(.on):hover{background:var(--hover)}
+.tab.on{background:var(--panel);color:var(--ink)}
+#app[data-view="home"] .tab{border-radius:8px}
+.tab-b{flex:1;min-width:0;border:0;background:none;padding:9px 4px 10px 12px;text-align:left;font-weight:500;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.tab-x{flex:none;width:22px;height:22px;margin-right:6px;border:0;border-radius:5px;background:none;color:var(--ink-3);line-height:1;cursor:pointer}
+.tab-x:hover{background:var(--rule);color:var(--ink)}
 .bar{grid-area:bar;display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--rule);min-width:0}
 .mark{font:700 17px/1 var(--type);margin:0 8px 0 4px;white-space:nowrap}
 .mark::after{content:"";display:inline-block;width:.42em;height:.42em;border-radius:50%;background:currentColor;vertical-align:.6em;margin-left:.12em}
@@ -62,6 +80,8 @@ h2,h3,p{margin:0}
 .btn.solid:hover{opacity:.86}
 .btn.icon{padding:0;width:32px;height:32px;justify-content:center}
 .btn.sm{padding:3px 8px;font-size:12.5px}
+#b-save{position:relative}
+#b-save.behind::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1.5px var(--panel)}
 .btn:disabled{opacity:.38;cursor:default}
 .btn:disabled:hover{background:none}
 .btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -222,10 +242,41 @@ h2,h3,p{margin:0}
 .cast-meta input{width:100%}
 [data-format="film"] .cast-meta{display:none}
 
+/* ---------- home: recent scripts and ways to start ---------- */
+.home{grid-row:2/-1;grid-column:1/-1;overflow:auto;padding:40px 24px 72px}
+.home-in{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:48px}
+.home-h{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:28px;margin-bottom:16px}
+.home-h h2{font-size:15px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:32px 28px;align-items:start}
+.tile{position:relative;min-width:0}
+.tile-open{display:flex;flex-direction:column;width:100%;border:0;border-radius:3px;background:none;padding:0;text-align:left;cursor:pointer}
+.sheet{position:relative;display:block;width:100%;aspect-ratio:8.5/11;overflow:hidden;background:var(--paper);border-radius:2px;box-shadow:var(--shadow);transition:transform .14s}
+.tile-open:hover .sheet,.tile-open:focus-visible .sheet{transform:translateY(-3px)}
+.mini{position:absolute;left:0;top:0;display:block;width:85ch;height:66em;font:16px/1 var(--type);color:var(--ink);transform-origin:0 0;transform:scale(var(--k,.24));pointer-events:none}
+.mini span{position:absolute;white-space:pre}
+.mini i{position:absolute;width:11px;height:1em}
+.mini b{position:absolute;height:.46em;margin-top:.27em;border-radius:2px;background:var(--rule-2)}
+.sheet.blank .mini b{opacity:.75}
+.plus{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:var(--ink)}
+.plus::before,.plus::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:2px;margin:-1px 0 0 -8px;background:var(--inverse)}
+.plus::after{transform:rotate(90deg)}
+.sheet.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12%;background:none;box-shadow:none;border:1.5px dashed var(--rule-2);text-align:center}
+.arrow{position:relative;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink)}
+.arrow::before{content:"";position:absolute;left:50%;top:11px;width:2px;height:20px;margin-left:-1px;background:var(--ink)}
+.arrow::after{content:"";position:absolute;left:50%;top:11px;width:9px;height:9px;margin-left:-5.5px;border-left:2px solid var(--ink);border-top:2px solid var(--ink);transform:rotate(45deg)}
+.drop-t{color:var(--ink-2);font-size:12.5px;line-height:1.4}
+.tile-t{margin-top:14px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-k{margin-top:2px;color:var(--ink-2);font-size:12.5px;line-height:1.4}
+.tile-x{position:absolute;top:8px;right:8px;width:24px;height:24px;border:0;border-radius:50%;background:var(--ink);color:var(--inverse);line-height:1;opacity:0;cursor:pointer}
+.tile:hover .tile-x,.tile-x:focus-visible{opacity:1}
+.home-none{grid-column:2/-1;align-self:center;max-width:44ch;color:var(--ink-2);line-height:1.5}
+.home-foot{max-width:70ch;color:var(--ink-2);font-size:12.5px;line-height:1.5}
+
 /* ---------- status strip ---------- */
 .status{grid-area:status;display:flex;align-items:center;gap:18px;padding:5px 12px;background:var(--panel);border-top:1px solid var(--rule);color:var(--ink-2);font-size:12.5px;white-space:nowrap;min-width:0;overflow:hidden}
 .status .now{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-weight:500}
-.status .next{overflow:hidden;text-overflow:ellipsis}
+.status .next,#st-save{overflow:hidden;text-overflow:ellipsis}
+#st-save{min-width:0;max-width:44ch}
 .status .num{font-variant-numeric:tabular-nums}
 .zoom{display:inline-flex;align-items:center;gap:2px}
 .zoom button{width:22px;height:22px;border:0;border-radius:5px;background:none;cursor:pointer;line-height:1}
@@ -295,10 +346,10 @@ pre.pg u{text-decoration-thickness:1px;text-underline-offset:.12em}
 #printroot{display:none}
 
 /* ---------- narrower windows ---------- */
-@media (max-width:1100px){.doc{display:none}}
+@media (max-width:1000px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.home-none{grid-column:2/-1}}
 @media (max-width:900px){
   #app,#app.no-side{grid-template-columns:0 minmax(0,1fr)}
-  .side,#app.no-side .side{display:flex;position:fixed;top:49px;bottom:0;left:0;width:min(300px,86vw);z-index:40;box-shadow:var(--shadow);transform:translateX(-104%);transition:transform .16s}
+  .side,#app.no-side .side{display:flex;position:fixed;top:var(--chrome,90px);bottom:0;left:0;width:min(300px,86vw);z-index:40;box-shadow:var(--shadow);transform:translateX(-104%);transition:transform .16s}
   #app.drawer .side{transform:none}
   #fmt,#b-open{display:none}
   .status .next{display:none}
@@ -306,6 +357,10 @@ pre.pg u{text-decoration-thickness:1px;text-underline-offset:.12em}
 }
 @media (max-width:640px){
   .mark,.ver,.switch span,#b-undo,#b-redo,#st-words,#st-time,.zoom{display:none}
+  .home{padding:24px 14px 56px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}
+  .home-none{grid-column:1/-1}
+  .tab{min-width:80px}
   .bar{padding:8px}
   .stage{padding:12px 8px 80px;font-size:14px!important}
   .dock{top:-12px;left:-8px;margin:-12px -8px 10px;padding:6px 8px;font-size:13px}
@@ -343,12 +398,18 @@ pre.pg u{text-decoration-thickness:1px;text-underline-offset:.12em}
 <style id="tagcss"></style>
 </head>
 <body>
-<div id="app" data-format="film">
-  <header class="bar">
-    <button class="btn icon" id="b-side" type="button" aria-label="Show or hide the index" title="Index"><svg viewBox="0 0 16 16"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M6 2.75v10.5"/></svg></button>
+<div id="app" data-format="film" data-view="home">
+  <nav class="tabsbar" aria-label="Open scripts">
+    <button class="btn icon" id="b-home" type="button" aria-label="Home" aria-pressed="true" title="Home: recent scripts, new, open"><svg viewBox="0 0 16 16"><path d="M2.25 7.5 8 2.5l5.75 5M3.75 6.5v7h8.5v-7M6.75 13.5V9.75h2.5v3.75"/></svg></button>
     <span class="mark">cuemark</span>
     <button class="ver" id="b-ver" type="button" title="Version history"></button>
-    <button class="btn doc" id="b-title" type="button" title="Go to the title page"><span id="doc-name">Untitled script</span></button>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Open scripts"></div>
+    <button class="btn icon" id="b-newtab" type="button" aria-haspopup="menu" aria-label="New script or open a file" title="New script or open a file"><svg viewBox="0 0 16 16"><path d="M8 3.25v9.5M3.25 8h9.5"/></svg></button>
+  </nav>
+
+  <header class="bar">
+    <button class="btn icon" id="b-side" type="button" aria-label="Show or hide the index" title="Index"><svg viewBox="0 0 16 16"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M6 2.75v10.5"/></svg></button>
+    <button class="btn icon" id="b-save" type="button" aria-label="Save to a file" title="Save to a file"><svg viewBox="0 0 16 16"><path d="M3.25 2.25h7.25l3.25 3.25v7.25a1 1 0 0 1-1 1h-9.5a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1zM5.25 2.25v3h4.5M5 13.75v-4.5h6v4.5"/></svg></button>
     <span class="grow"></span>
     <div class="seg" id="fmt" role="group" aria-label="Script format">
       <button type="button" data-f="film" aria-pressed="true">Screenplay</button>
@@ -428,6 +489,20 @@ pre.pg u{text-decoration-thickness:1px;text-underline-offset:.12em}
     <span id="st-save"></span>
     <span class="zoom"><button type="button" id="z-out" aria-label="Smaller page">−</button><output id="z-val">Fit</output><button type="button" id="z-in" aria-label="Larger page">+</button></span>
   </footer>
+
+  <main class="home" id="home" aria-label="Home">
+    <div class="home-in">
+      <section aria-labelledby="h-recent">
+        <div class="home-h"><h2 id="h-recent">Recent</h2><button class="btn sm line" id="b-all" type="button" hidden></button></div>
+        <div class="tiles" id="recent"></div>
+      </section>
+      <section aria-labelledby="h-new">
+        <div class="home-h"><h2 id="h-new">New</h2></div>
+        <div class="tiles" id="starts"></div>
+      </section>
+      <p class="home-foot" id="home-foot"></p>
+    </div>
+  </main>
 </div>
 
 <div class="menu" id="menu" role="menu" hidden></div>
@@ -457,28 +532,11 @@ pre.pg u{text-decoration-thickness:1px;text-underline-offset:.12em}
   </div>
 </dialog>
 
-<dialog id="dlg-new" aria-labelledby="new-h">
-  <form class="dlg" method="dialog" id="new-form">
-    <h2 id="new-h">New script</h2>
-    <p>This replaces the script you have open. Save a project file first if you want to keep it.</p>
-    <fieldset>
-      <legend>Format</legend>
-      <label class="ck"><input type="radio" name="nf" id="nf-film" value="film" checked><span>Screenplay<small>Film layout: scene headings, action, dialogue, transitions</small></span></label>
-      <label class="ck"><input type="radio" name="nf" id="nf-stage" value="stage"><span>Stage play<small>Playscript layout: acts, scenes, setting, stage directions</small></span></label>
-    </fieldset>
-    <fieldset>
-      <legend>Start with</legend>
-      <label class="ck"><input type="radio" name="ns" id="ns-blank" value="blank" checked><span>A blank script</span></label>
-      <label class="ck"><input type="radio" name="ns" id="ns-sample" value="sample"><span>The example script</span></label>
-    </fieldset>
-    <div class="row"><button class="btn line" type="button" id="new-cancel">Cancel</button><button class="btn solid" type="submit">Start new script</button></div>
-  </form>
-</dialog>
-
 <dialog id="dlg-keys" aria-labelledby="keys-h">
   <div class="dlg">
     <h2 id="keys-h">Writing shortcuts</h2>
     <dl class="keys">
+      <dt><span class="mod-key">Ctrl</span> + S</dt><dd id="k-save">Save the script to a file</dd>
       <dt><span class="mod-key">Ctrl</span> + O</dt><dd>Open a text, Word, Pages or project file. Dropping a file on the window works too</dd>
       <dt>Right-click</dt><dd>Add a new element, or change what the current line is</dd>
       <dt>Enter</dt><dd>Start the element that usually comes next</dd>
@@ -508,6 +566,14 @@ pre.pg u{text-decoration-thickness:1px;text-underline-offset:.12em}
 
 The first heading below is the current version. The app reads this file for its version number and its Version history window.
 
+## 1.3.0 (2026-12-01)
+- Home page: your five most recent scripts as page thumbnails, with tiles to start a screenplay, start a stage play, or open a file
+- Every script you write or open is kept in this browser, so opening a file no longer replaces the one you had
+- Tabs along the top for the scripts you have open, each with its own undo history and place on the page
+- Home icon beside the cuemark logotype
+- Save: a disk icon in the script toolbar writes the script to a file on your computer. In Chrome and Edge the browser's Save window asks where the first time, and later saves go to the same file
+- Auto-save: every 5 minutes, and when you leave the tab or close a script, changes are written to the file you saved to (Chrome and Edge). Other browsers can only write a file when you press Save, so there the icon shows a dot when the file is behind
+
 ## 1.2.0 (2026-11-23)
 - Open now reads Word (.docx), Apple Pages (.pages) and plain text files, and formats them into script elements as they come in
 - Speakers found in an opened script are added to the cast and color tagged
@@ -531,7 +597,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const SELF = (() => {
   try {
-    const mine = ['app', 'menu', 'ac', 'tip', 'toast', 'file', 'dlg-export', 'dlg-new', 'dlg-keys', 'dlg-ver', 'printroot'];   // every top-level element in body.html
+    const mine = ['app', 'menu', 'ac', 'tip', 'toast', 'file', 'dlg-export', 'dlg-keys', 'dlg-ver', 'printroot'];   // every top-level element in body.html
     const head = Array.from(document.head.children).filter(n => n.tagName === 'META' || n.tagName === 'TITLE' || (n.tagName === 'LINK' && /fonts\.g/.test(n.href || ''))).map(n => n.outerHTML).join('\n');
     return {head, css: $('#appcss').textContent, body: mine.map(id => document.getElementById(id).outerHTML).join('\n'), log: document.getElementById('changelog').outerHTML, js: document.currentScript.textContent};
   } catch (e) { return null; }
@@ -1220,12 +1286,12 @@ $('#b-more').addEventListener('click', () => {
   if (justShut('more')) return;
   const r = $('#b-more').getBoundingClientRect(), other = P.format === 'film' ? 'stage' : 'film';
   const it = (a, l, hint) => `<button type="button" role="menuitem" data-act="${a}"><span class="lab">${l}</span>${hint ? `<span class="hint">${hint}</span>` : ''}</button>`;
-  openMenu(it('new', 'New script') + it('open', 'Open', 'Text, Word, Pages or project file') + it('save', 'Save a project file') + '<hr>' + it('fmt', 'Switch to ' + F[other].name.toLowerCase() + ' format') + it('keys', 'Shortcuts') + it('ver', 'Version history', 'v' + VERSION),
+  openMenu(it('film', 'New screenplay') + it('stage', 'New stage play') + it('open', 'Open', 'Text, Word, Pages or project file') + it('save', 'Save to a file', (isMac ? 'Cmd' : 'Ctrl') + ' S') + (pick() ? it('saveas', 'Save as', 'Choose a new place') : '') + '<hr>' + it('fmt', 'Switch to ' + F[other].name.toLowerCase() + ' format') + it('keys', 'Shortcuts') + it('ver', 'Version history', 'v' + VERSION),
     r.right - 250, r.bottom + 6, {kind: 'more', owner: 'more', pick(b) {
       const a = b.dataset.act; closeMenu();
-      if (a === 'new') $('#dlg-new').showModal();
+      if (a === 'film' || a === 'stage') newDoc(a);
       else if (a === 'open') $('#file').click();
-      else if (a === 'save') saveProjectFile();
+      else if (a === 'save' || a === 'saveas') saveToFile(a === 'saveas');
       else if (a === 'fmt') switchFormat(other);
       else if (a === 'keys') $('#dlg-keys').showModal();
       else if (a === 'ver') showVersions();
@@ -1339,7 +1405,8 @@ stage.addEventListener('scroll', () => { hideTip(); if (!scrollQ) scrollQ = requ
 const TP = {title: '#tp-title', desc: '#tp-desc', credit: '#tp-credit', author: '#tp-author', based: '#tp-based', contact: '#tp-contact', draft: '#tp-draft'};
 function syncTitle() {
   const t = clean(P.title.title).trim();
-  $('#doc-name').textContent = t || 'Untitled script';
+  const tab = P && tabOf(P.id);
+  if (tab && tab.title !== t) { tab.title = t; renderTabs(); }
   $('.tp-rule').textContent = '_'.repeat((t || 'Title').length);
 }
 function fillTitle() {
@@ -1425,7 +1492,6 @@ function jump(el, focus) {
   app.classList.remove('drawer');
 }
 $('.docnav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) jump($('#p-' + b.dataset.go), false); });
-$('#b-title').addEventListener('click', () => { jump($('#p-title'), false); $('#tp-title').focus({preventScroll: true}); });
 $('#ix').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); const sc = b && IX.rows[+b.dataset.i]; if (sc && sc.el.isConnected) jump(sc.el, true); });
 $('#b-scene').addEventListener('click', () => {
   const n = mk('scene', ''); root.append(n); prefill(n); markBlock(n); caretEnd(n); done(); showAC(); app.classList.remove('drawer');
@@ -1456,6 +1522,7 @@ function applyZoom() {
   const fit = (stage.clientWidth - 34) / 51;                      // a page is 85 characters, which is 51em in Courier
   const fs = ui.zoom ? 16 * ui.zoom : Math.max(9, Math.min(17, fit));
   stage.style.setProperty('--fs', fs.toFixed(2) + 'px');
+  app.style.setProperty('--chrome', Math.round($('.bar').getBoundingClientRect().bottom) + 'px');
   $('#z-val').textContent = ui.zoom ? Math.round(ui.zoom * 100) + '%' : 'Fit';
   placeTicks();
 }
@@ -1904,7 +1971,7 @@ async function saveFile(name, data, mime) {
   if (hosted()) {
     const d = await downloads();
     if (!d) return toast('Downloads are not available in this view. Use Copy script text instead.');
-    try { await d.save({filename: name, data: typeof data === 'string' ? data : new Blob([data], {type: mime})}); toast('Saved ' + name + '.'); }
+    try { await d.save({filename: name, data: typeof data === 'string' ? data : new Blob([data], {type: mime})}); toast('Saved ' + name + '.'); return true; }
     catch (e) {
       if (e && e.code === 'declined') return;
       toast(e && (e.code === 'rejected_extension' || e.code === 'extension_not_enabled') ? 'This view cannot save that kind of file.' : 'The file could not be saved here. Try again in a moment.');
@@ -1915,9 +1982,9 @@ async function saveFile(name, data, mime) {
   a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   toast('Saved ' + name + '.');
+  return true;
 }
 function projectJSON() { return Object.assign({}, P, {app: 'cuemark', appVersion: VERSION, blocks: H.stack[H.i].b.map(b => ({t: b.t, x: b.x}))}); }
-function saveProjectFile() { saveFile(fileStem() + '.cuemark.json', JSON.stringify(projectJSON(), null, 1), 'application/json'); }
 /* ---------- the two pinned downloads ---------- */
 async function appSource() {
   if (!hosted() && /^https?:$/.test(location.protocol)) {             // on a web host, hand over the exact file being served
@@ -2247,12 +2314,6 @@ async function pagesRecs(files) {
 }
 
 /* ---- putting an opened file on the page ---- */
-function swapProject(np, label) {
-  const prev = projectJSON(), wasSample = P.sample;
-  loadProject(np); touch();
-  stage.scrollTop = scriptTop();
-  toast(label, {label: 'Undo', run() { loadProject(prev); if (wasSample) { clearTimeout(saveT); store.set(KEY, null); } else touch(); stage.scrollTop = scriptTop(); }});
-}
 async function openFile(f) {
   if (!f) return;
   const name = f.name || 'file', ext = (name.match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase(), stem = name.replace(/\.[^.]+$/, '').replace(/\.(fountain|cuemark)$/i, '');
@@ -2272,7 +2333,11 @@ async function openFile(f) {
       txt = txt.replace(/^\ufeff/, '');
       if (/^\s*\{\\rtf/.test(txt)) throw userErr('That is an RTF file. Save it as .docx or plain text, then open that.');
       let p = null; try { p = JSON.parse(txt); } catch (e) { p = null; }
-      if (p && Array.isArray(p.blocks)) { p.sample = false; return swapProject(p, 'Opened ' + name + '.'); }
+      if (p && Array.isArray(p.blocks)) {                                         // a project file: the same copy already here just opens, anything else comes in as a new script
+        await flushSave();
+        const twin = p.id && (await lib.list()).find(m => m.id === p.id && m.updatedAt === p.updatedAt);
+        return twin ? await openDoc(twin.id) : await openAsNew(p, 'Opened ' + name + '.');
+      }
       if (p && typeof p === 'object') throw userErr('That file is not a CueMark project.');
       got = textRecs(txt);
     }
@@ -2285,91 +2350,346 @@ async function openFile(f) {
   const said = new Map();                                                        // anyone who speaks twice or more joins the cast
   for (const b of res.blocks) if (b.t === 'character') { const n = cueName(b.x); if (n) said.set(n, (said.get(n) || 0) + 1); }
   said.forEach((n, who) => { if (n >= 2 && np.cast.length < 40) np.cast.push({id: rid(), name: titleCase(who), desc: '', aliases: '', color: nextColor(np.cast)}); });
-  swapProject(np, `Opened ${name}: ${plural(res.blocks.length, 'line')} formatted` + (np.cast.length ? `, ${plural(np.cast.length, 'character')} tagged.` : '.'));
+  openAsNew(np, `Opened ${name}: ${plural(res.blocks.length, 'line')} formatted` + (np.cast.length ? `, ${plural(np.cast.length, 'character')} tagged.` : '.'));
 }
 $('#file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; openFile(f); });
 $('#b-open').addEventListener('click', () => $('#file').click());
 window.addEventListener('dragover', e => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
 window.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { e.preventDefault(); openFile(f); } });
-/* ---------- saving ---------- */
-const KEY = 'cuemark.project.v1';
-const cloud = {on: false, col: null, parts: [], busy: false, due: false, last: 0, t: 0};
-let saveT = 0, saveState = '';
+/* ---------- library: every script opened here is kept in this browser (IndexedDB), with a card for the home page ---------- */
+const LIB = {db: null, mode: 'mem', files: false};                 // idb: IndexedDB. ls: localStorage, when IndexedDB is refused. mem: nothing lasts past this tab.
+const MEM = {docs: new Map(), meta: new Map()};
+function idbOpen() {
+  return new Promise(res => {
+    let done = false; const end = v => { if (!done) { done = true; res(v); } };
+    try {
+      const rq = indexedDB.open('cuemark', 1);
+      rq.onupgradeneeded = () => { const d = rq.result; for (const s of ['docs', 'meta', 'files']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, {keyPath: 'id'}); };
+      rq.onsuccess = () => { rq.result.onversionchange = () => rq.result.close(); end(rq.result); }; rq.onerror = () => end(null); rq.onblocked = () => end(null);
+    } catch (e) { end(null); }
+    setTimeout(() => end(null), 3000);
+  });
+}
+const rqp = rq => new Promise((res, rej) => { rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); });
+function idbRun(stores, mode, work) {
+  return new Promise((res, rej) => {
+    try { const t = LIB.db.transaction(stores, mode); let out; t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(t.error || new Error('storage')); out = work(t); }
+    catch (e) { rej(e); }
+  });
+}
+const lib = {
+  async init() {
+    LIB.db = await idbOpen();
+    LIB.mode = LIB.db ? 'idb' : store.set('cuemark.probe', 1) ? 'ls' : 'mem';
+    LIB.files = !!LIB.db && LIB.db.objectStoreNames.contains('files');           // which file each script was saved to
+    if (LIB.files) try { for (const r of await idbRun(['files'], 'readonly', t => rqp(t.objectStore('files').getAll()))) FILES.set(r.id, {h: r.h || null, name: r.name || '', at: r.at || 0, when: r.when || 0, wait: false}); } catch (e) { /* Save will ask where again */ }
+  },
+  async list() {
+    const all = LIB.mode === 'idb' ? await idbRun(['meta'], 'readonly', t => rqp(t.objectStore('meta').getAll())) : LIB.mode === 'ls' ? (store.get('cuemark.lib') || []) : Array.from(MEM.meta.values());
+    return all.sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0));
+  },
+  async get(id) {
+    if (LIB.mode === 'idb') return idbRun(['docs'], 'readonly', t => rqp(t.objectStore('docs').get(id)));
+    return (LIB.mode === 'ls' ? store.get('cuemark.doc.' + id) : MEM.docs.get(id)) || null;
+  },
+  async put(doc, meta) {
+    if (LIB.mode === 'idb') return idbRun(['docs', 'meta'], 'readwrite', t => { t.objectStore('docs').put(doc); t.objectStore('meta').put(meta); });
+    if (LIB.mode === 'ls') {
+      const rest = (store.get('cuemark.lib') || []).filter(m => m.id !== meta.id); rest.push(meta);
+      if (!store.set('cuemark.doc.' + doc.id, doc) || !store.set('cuemark.lib', rest)) throw new Error('full');
+      return;
+    }
+    MEM.docs.set(doc.id, doc); MEM.meta.set(meta.id, meta);
+  },
+  async mark(id, patch) {                                                        // change a card without rewriting the script
+    if (LIB.mode === 'idb') return idbRun(['meta'], 'readwrite', t => { const s = t.objectStore('meta'); s.get(id).onsuccess = e => { if (e.target.result) s.put(Object.assign(e.target.result, patch)); }; });
+    if (LIB.mode === 'ls') { const all = store.get('cuemark.lib') || [], m = all.find(x => x.id === id); if (m) { Object.assign(m, patch); store.set('cuemark.lib', all); } return; }
+    if (MEM.meta.has(id)) Object.assign(MEM.meta.get(id), patch);
+  },
+  async del(id) {
+    if (LIB.mode === 'idb') return idbRun(['docs', 'meta'], 'readwrite', t => { t.objectStore('docs').delete(id); t.objectStore('meta').delete(id); });
+    if (LIB.mode === 'ls') { try { localStorage.removeItem('cuemark.doc.' + id); } catch (e) { /* nothing to remove */ } store.set('cuemark.lib', (store.get('cuemark.lib') || []).filter(m => m.id !== id)); return; }
+    MEM.docs.delete(id); MEM.meta.delete(id);
+  }
+};
+
+/* The first page of a script, small: the text where it sits on the page, plus each speaker's color in the margin. */
+function thumbOf(doc) {
+  const blocks = doc.blocks || [], pg = paginate(blocks, doc.format).pages[0] || [], colors = new Map(), who = [];
+  for (const c of doc.cast || []) for (const n of [c.name].concat(String(c.aliases || '').split(','))) { const k = clean(n).trim().toUpperCase(); if (k && !colors.has(k)) colors.set(k, c.color); }
+  let cur = '';
+  blocks.forEach((b, i) => {
+    if (b.t === 'character') cur = colors.get(cueName(b.x)) || ''; else if (b.t !== 'paren' && b.t !== 'dialogue' && b.t !== 'note') cur = '';
+    who[i] = b.t === 'character' || b.t === 'paren' || b.t === 'dialogue' ? cur : '';
+  });
+  const t = [], r = [];
+  pg.forEach((l, row) => { if (!l) return; t.push([row, l.col, l.segs.map(s => s.t).join('')]); if (l.pre) t.push([row, l.pre.col, l.pre.t]); if (l.bi != null && who[l.bi]) r.push([row, who[l.bi]]); });
+  return {t, r};
+}
+function metaOf(doc, openedAt) {
+  return {id: doc.id, title: clean(doc.title && doc.title.title).trim(), format: doc.format === 'stage' ? 'stage' : 'film', updatedAt: doc.updatedAt || 0, openedAt: openedAt || Date.now(), thumb: thumbOf(doc)};
+}
+function miniHTML(thumb, format) {
+  const rail = format === 'stage' ? 8 : 23;
+  return '<span class="mini">' + (thumb.r || []).map(([row, c]) => `<i style="top:${row + 6}em;left:${rail}ch;background:${esc(c)}"></i>`).join('') +
+    (thumb.t || []).map(([row, col, x]) => `<span style="top:${row + 6}em;left:${col}ch">${esc(x)}</span>`).join('') + '</span>';
+}
+/* A blank page drawn as bars where each element sits, for the New tiles. */
+function skeletonHTML(format) {
+  const T2 = F[format].types, seq = format === 'stage'
+    ? [['act', 7], ['scene', 10], ['setting', 35], ['setting', 28], ['atrise', 35], ['atrise', 20], ['character', 9], ['dialogue', 65], ['dialogue', 40], ['direction', 38], ['character', 12], ['paren', 16], ['dialogue', 58], ['character', 9], ['dialogue', 65], ['dialogue', 24]]
+    : [['transition', 9, 'l'], ['scene', 42], ['action', 60], ['action', 52], ['character', 9], ['dialogue', 35], ['dialogue', 27], ['character', 12], ['paren', 16], ['dialogue', 33], ['action', 60], ['action', 31], ['character', 9], ['dialogue', 35], ['dialogue', 18], ['transition', 9]];
+  let row = 6, prev = '', h = '<span class="mini">';
+  for (const [t, w, left] of seq) {
+    const d = T2[t]; if (t !== prev || !/dialogue|action|setting|atrise/.test(t)) row += d.before;
+    const col = d.right && !left ? d.col + d.w - w : d.col;
+    if (d.lab && t !== prev) h += `<b style="top:${row}em;left:10ch;width:8ch"></b>`;
+    h += `<b style="top:${row}em;left:${col}ch;width:${w}ch"></b>`; row += 1; prev = t;
+  }
+  return h + '</span>';
+}
+
+/* ---------- open scripts: one tab each ---------- */
+const TABS = [];                                       // {id, title, format}, in tab order
+const STASH = new Map();                               // open scripts that are not on screen: id -> {p, h, i, scroll}
+let VIEW = 'home', saveT = 0, saveState = '', saving = Promise.resolve(), askedPersist = false, showAll = false;
+const tabOf = id => TABS.find(t => t.id === id);
 function setSave(st) {
   saveState = st;
-  const el = $('#st-save');
-  el.textContent = {idle: 'Example script', saving: 'Saving', cloud: 'Saved', local: 'Saved on this device', full: 'Saved on this device only', fail: 'Not saved'}[st] || '';
-  el.title = {cloud: 'Saved to your Claude account and to this browser.', local: 'Saved in this browser. Save a project file to keep a copy elsewhere.', full: 'Your online space for this page is full. The script is saved in this browser.', fail: 'This browser would not store the script. Save a project file to keep your work.'}[st] || '';
+  const el = $('#st-save'), note = st === 'local' || st === 'fail' ? fileNote() : null;
+  el.textContent = note ? note.text : {idle: 'Example script', saving: 'Saving', local: 'Saved on this device', fail: 'Not saved'}[st] || '';
+  el.title = note ? note.tip : {idle: 'The example is not kept until you change it.', local: 'Kept in this browser on this device. Press Save for a file you can move or back up.', fail: 'This browser would not store the script. Press Save to keep your work in a file.'}[st] || '';
+  const f = P && !P.sample ? FILES.get(P.id) : null;
+  $('#b-save').classList.toggle('behind', !!f && (P.updatedAt || 0) > f.at);
+  $('#b-save').title = f ? 'Save to ' + f.name : 'Save to a file';
 }
 function touch() {
   if (!P) return;
-  P.updatedAt = Date.now(); P.sample = false;
+  P.updatedAt = Date.now();
+  if (P.sample) { const t = tabOf(P.id); P.sample = false; P.id = rid(); P.openedAt = Date.now(); if (t) t.id = P.id; saveSession(); }   // an edited example becomes a script of its own
   if (saveState !== 'saving') setSave('saving');
-  clearTimeout(saveT); saveT = setTimeout(saveLocal, 500);
+  clearTimeout(saveT); saveT = setTimeout(saveDoc, 600);
 }
-function saveLocal() {
-  clearTimeout(saveT);
-  if (!P || P.sample) return;
-  const ok = store.set(KEY, projectJSON());
-  if (cloud.on) cloudLater(); else setSave(ok ? 'local' : 'fail');
+function saveDoc() {
+  clearTimeout(saveT); saveT = 0;
+  if (!P || P.sample) return saving;
+  const doc = projectJSON(), meta = metaOf(doc, P.openedAt), t = tabOf(doc.id);
+  if (t) { t.title = meta.title; t.format = meta.format; }
+  saving = saving.then(() => lib.put(doc, meta)).then(() => {
+    if (P && P.id === doc.id && !saveT) setSave(LIB.mode === 'mem' ? 'fail' : 'local');
+    if (!askedPersist && navigator.storage && navigator.storage.persist) { askedPersist = true; navigator.storage.persist().catch(() => {}); }   // ask the browser not to clear this site's data on its own
+  }, () => { setSave('fail'); });
+  return saving;
 }
-function cloudLater(ms) {
-  if (!cloud.on || !P || P.sample) return;
-  clearTimeout(cloud.t);
-  cloud.t = setTimeout(cloudSave, Math.max(ms == null ? 3500 : ms, 12000 - (Date.now() - cloud.last), 0));
+const flushSave = () => (saveT ? saveDoc() : saving);
+function saveSession() {
+  try { sessionStorage.setItem('cuemark.session', JSON.stringify({tabs: TABS.filter(t => t.id !== 'example'), active: P && tabOf(P.id) ? P.id : '', view: VIEW})); } catch (e) { /* tabs just will not survive a reload */ }
 }
-const within = (p, ms) => Promise.race([p, new Promise((res, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
-async function cloudSave() {
-  if (!cloud.on) return;
-  if (cloud.busy) { cloud.due = true; return; }
-  cloud.busy = true;
-  try {
-    const json = JSON.stringify(projectJSON()), parts = [];
-    for (let i = 0; i < json.length;) {                              // pieces small enough for one stored document
-      let e = Math.min(json.length, i + 60000); const c = json.charCodeAt(e - 1);
-      if (e < json.length && c >= 0xD800 && c <= 0xDBFF) e--;
-      parts.push(json.slice(i, e)); i = e;
-    }
-    for (let i = 0; i < parts.length; i++) if (parts[i] !== cloud.parts[i]) await cloud.col.doc('script-part-' + i).set({json: parts[i]});
-    await cloud.col.doc('script').set({v: 1, parts: parts.length, updatedAt: P.updatedAt});
-    for (let i = parts.length; i < cloud.parts.length; i++) { try { await cloud.col.doc('script-part-' + i).delete(); } catch (e) { /* a stale piece is harmless */ } }
-    cloud.parts = parts; cloud.last = Date.now(); setSave('cloud');
-  } catch (e) {
-    const code = e && e.code;
-    if (code === 'quota_exceeded') setSave('full'); else setSave('local');
-    if (code && code !== 'unavailable' && code !== 'resource_exhausted') cloud.on = false;
-  }
-  cloud.busy = false;
-  if (cloud.due) { cloud.due = false; cloudLater(); }
+function renderTabs() {
+  $('#tabs').innerHTML = TABS.map(t => {
+    const on = VIEW === 'doc' && P && P.id === t.id, name = esc(t.title || 'Untitled script');
+    return `<div class="tab${on ? ' on' : ''}" data-id="${esc(t.id)}"><button type="button" class="tab-b" role="tab" aria-selected="${on}" title="${name}">${name}</button><button type="button" class="tab-x" aria-label="Close ${name}" title="Close">×</button></div>`;
+  }).join('');
+  $('#b-home').setAttribute('aria-pressed', String(VIEW === 'home'));
+  const on = $('#tabs .tab.on'); if (on && on.scrollIntoView) on.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
-let bootStamp = 0, cloudTried = false;
-async function initCloud() {
-  if (!hosted() || cloudTried) return;
-  cloudTried = true;
-  try {
-    const [db, user] = await Promise.all([cap('db'), cap('user')]);
-    if (!db || !user) return;
-    const id = await user.id(); if (!id) return;
-    cloud.col = db.collection('data/users/' + id);
-    const meta = await within(cloud.col.doc('script').get(), 10000);
-    if (meta.exists) {
-      const m = meta.data(), parts = [];
-      for (let i = 0; i < m.parts; i++) { const d = await within(cloud.col.doc('script-part-' + i).get(), 10000); if (!d.exists) throw new Error('missing part'); parts.push(String(d.data().json || '')); }
-      const remote = JSON.parse(parts.join(''));
-      cloud.parts = parts; cloud.on = true;
-      if (remote && Array.isArray(remote.blocks) && (remote.updatedAt || 0) > bootStamp) { remote.sample = false; loadProject(remote); store.set(KEY, remote); setSave('cloud'); }
-      else if (!P.sample) cloudLater(0);
-    } else { cloud.on = true; if (!P.sample) cloudLater(0); }
-  } catch (e) { cloud.on = false; }
+function setView(v) {
+  VIEW = v; app.dataset.view = v;
+  hideAC(); closeMenu(); hideTip();
+  if (v === 'home') renderHome(); else { applyZoom(); status(); }
+  renderTabs(); saveSession();
 }
-window.addEventListener('beforeunload', () => { if (P && !P.sample && saveState === 'saving') store.set(KEY, projectJSON()); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && P && !P.sample) { saveLocal(); if (cloud.on) cloudLater(0); } });
+async function openDoc(id, fresh) {                    // fresh: a script that is not in the library yet (new, imported, the example)
+  if (P && P.id === id) { if (!tabOf(id)) TABS.push({id, title: clean(P.title.title).trim(), format: P.format}); return setView('doc'); }
+  const s = STASH.get(id);
+  let p = s ? s.p : fresh;
+  if (!p) { try { p = await lib.get(id); } catch (e) { p = null; } }
+  if (!p) { const i = TABS.findIndex(t => t.id === id); if (i >= 0) TABS.splice(i, 1); toast('That script is no longer on this device.'); return setView('home'); }
+  if (P && tabOf(P.id)) { flushSave(); STASH.set(P.id, {p: projectJSON(), h: H.stack, i: H.i, scroll: stage.scrollTop}); }
+  STASH.delete(id);
+  VIEW = 'doc'; app.dataset.view = 'doc';              // the page has to be on screen to be measured
+  p.id = id; loadProject(p);
+  if (s) { H.stack = s.h; H.i = s.i; }
+  if (!tabOf(id)) TABS.push({id, title: clean(P.title.title).trim(), format: P.format});
+  setView('doc');
+  stage.scrollTop = s ? s.scroll : scriptTop();
+  if (!P.sample) { P.openedAt = Date.now(); lib.mark(id, {openedAt: P.openedAt}).catch(() => {}); }
+  const f = FILES.get(id);                             // after a reload the browser may want a click before the file can be written again
+  if (f && f.h) fileMay(f.h, false).then(ok => { f.wait = !ok; if (P && P.id === id) setSave(saveState); });
+}
+function closeTab(id) {
+  const i = TABS.findIndex(t => t.id === id); if (i < 0) return;
+  const cur = P && P.id === id;
+  if (cur) flushSave();
+  fileSync(id, cur ? projectJSON() : (STASH.get(id) || {}).p);
+  TABS.splice(i, 1); STASH.delete(id);
+  if (cur && VIEW === 'doc') { const next = TABS[i] || TABS[i - 1]; if (next) return openDoc(next.id); return setView('home'); }
+  renderTabs(); saveSession();
+}
+function newDoc(format) { const p = blank(format); p.id = rid(); return openDoc(p.id, p).then(() => { const el = root.lastElementChild; if (el) caretEnd(el); showAC(); }); }
+function openExample() { const p = sample('film'); p.id = 'example'; return openDoc('example', p); }
+async function openAsNew(np, label) {                  // an imported or opened file becomes a new script in the library
+  np.id = rid(); np.sample = false;
+  await openDoc(np.id, np);
+  touch(); toast(label);
+}
 
-/* ---------- opening a project ---------- */
+$('#tabs').addEventListener('click', e => { const tab = e.target.closest('.tab'); if (!tab) return; if (e.target.closest('.tab-x')) closeTab(tab.dataset.id); else openDoc(tab.dataset.id); });
+$('#tabs').addEventListener('auxclick', e => { const tab = e.target.closest('.tab'); if (tab && e.button === 1) { e.preventDefault(); closeTab(tab.dataset.id); } });
+$('#b-home').addEventListener('click', () => { flushSave(); setView('home'); });
+$('#b-newtab').addEventListener('click', () => {
+  if (justShut('newtab')) return;
+  const r = $('#b-newtab').getBoundingClientRect(), it = (a, l, hint) => `<button type="button" role="menuitem" data-act="${a}"><span class="lab">${l}</span>${hint ? `<span class="hint">${hint}</span>` : ''}</button>`;
+  openMenu(it('film', 'New screenplay') + it('stage', 'New stage play') + it('open', 'Open a file', 'Word, Pages, text or project'), r.left, r.bottom + 6, {kind: 'new', owner: 'newtab', pick(b) {
+    const a = b.dataset.act; closeMenu();
+    if (a === 'open') $('#file').click(); else newDoc(a);
+  }});
+});
+
+/* ---------- home ---------- */
+let HOME = [];
+function tileHTML(m, example) {
+  const name = esc(m.title || 'Untitled script'), kind = example ? 'Example screenplay' : F[m.format === 'stage' ? 'stage' : 'film'].name;
+  return `<div class="tile" data-id="${esc(m.id)}"><button type="button" class="tile-open" title="Open ${name}"><span class="sheet">${miniHTML(m.thumb || {}, m.format)}</span><span class="tile-t">${name}</span><span class="tile-k">${kind}</span></button>` +
+    (example ? '' : `<button type="button" class="tile-x" aria-label="Remove ${name} from this device" title="Remove from this device">×</button>`) + '</div>';
+}
+async function renderHome() {
+  let metas = [];
+  try { await flushSave(); metas = await lib.list(); } catch (e) { metas = []; }   // wait for the script being left, so its card is current
+  HOME = metas;
+  if (VIEW !== 'home') return;
+  const shown = showAll ? metas : metas.slice(0, 5);
+  if (metas.length) $('#recent').innerHTML = shown.map(m => tileHTML(m)).join('');
+  else { const p = sample('film'); p.id = 'example'; $('#recent').innerHTML = tileHTML(metaOf(p, 0), true) + '<p class="home-none">Scripts you write or open show up here, most recent first. The example is a place to look around.</p>'; }
+  const all = $('#b-all'); all.hidden = metas.length <= 5; all.textContent = showAll ? 'Show the five most recent' : `Show all ${metas.length}`;
+  $('#starts').innerHTML =
+    `<div class="tile" data-new="film"><button type="button" class="tile-open"><span class="sheet blank">${skeletonHTML('film')}<span class="plus" aria-hidden="true"></span></span><span class="tile-t">New screenplay</span><span class="tile-k">Blank, in film layout</span></button></div>` +
+    `<div class="tile" data-new="stage"><button type="button" class="tile-open"><span class="sheet blank">${skeletonHTML('stage')}<span class="plus" aria-hidden="true"></span></span><span class="tile-t">New stage play</span><span class="tile-k">Blank, in playscript layout</span></button></div>` +
+    `<div class="tile" data-new="open"><button type="button" class="tile-open"><span class="sheet drop"><span class="arrow" aria-hidden="true"></span><span class="drop-t">Choose a file, or drop one anywhere</span></span><span class="tile-t">Open a file</span><span class="tile-k">Word, Pages, text or project file</span></button></div>`;
+  $('#home-foot').textContent = LIB.mode === 'mem'
+    ? 'This browser is not letting CueMark store anything, so scripts last only until this tab closes. Save each script to a file to keep your work.'
+    : 'Scripts are kept in this browser, on this device. Save a script to a file to back it up or move it to another computer.';
+  scaleMinis();
+}
+function scaleMinis() {
+  const sheet = $('#home .sheet'), mini = $('#home .mini');
+  if (sheet && mini && mini.offsetWidth) $('#home').style.setProperty('--k', (sheet.clientWidth / mini.offsetWidth).toFixed(4));
+}
+$('#home').addEventListener('click', async e => {
+  const tile = e.target.closest('.tile'); if (!tile) return;
+  if (tile.dataset.new) return tile.dataset.new === 'open' ? $('#file').click() : newDoc(tile.dataset.new);
+  const id = tile.dataset.id;
+  if (!e.target.closest('.tile-x')) return id === 'example' ? openExample() : openDoc(id);
+  let doc = null; const meta = HOME.find(m => m.id === id);
+  try { doc = await lib.get(id); await lib.del(id); } catch (err) { return toast('That script could not be removed.'); }
+  if (tabOf(id)) closeTab(id);
+  const file = fileDrop(id);
+  renderHome();
+  toast((meta && meta.title ? meta.title : 'Untitled script') + ' removed from this device.', doc && meta ? {label: 'Undo', run() { if (file) fileKeep(id, file); lib.put(doc, meta).then(renderHome, () => {}); }} : null);
+});
+$('#b-all').addEventListener('click', () => { showAll = !showAll; renderHome(); });
+if (window.ResizeObserver) new ResizeObserver(scaleMinis).observe($('#home'));
+/* ---------- a file of your own: Save writes the script to a file you choose, and auto-save keeps that file current ---------- */
+const AUTO_MS = 5 * 60 * 1000;
+const FILES = new Map();                               // script id -> {h: the file's handle, or null where the browser can only download; name; at: the script's updatedAt when the file was written; when; wait: needs a click before it can be written again}
+let autoNext = Date.now() + AUTO_MS, autoTold = false;
+const asked = new Set();                               // scripts already offered a file by the timer
+const pick = () => !hosted() && typeof window.showSaveFilePicker === 'function';   // Chrome and Edge: the browser's own Save window, which hands back a file that can be written again later
+const clock = t => new Date(t).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+
+function fileKeep(id, rec) {                           // remember which file a script was saved to
+  FILES.set(id, rec);
+  if (LIB.files) idbRun(['files'], 'readwrite', t => { t.objectStore('files').put({id, h: rec.h, name: rec.name, at: rec.at, when: rec.when}); }).catch(() => {});
+  if (P && P.id === id) setSave(saveState);
+}
+function fileDrop(id) {
+  const rec = FILES.get(id); FILES.delete(id);
+  if (LIB.files) idbRun(['files'], 'readwrite', t => { t.objectStore('files').delete(id); }).catch(() => {});
+  return rec;
+}
+async function fileMay(h, ask) {                       // may CueMark write to this file right now? Asking the browser takes a click.
+  try {
+    let s = h.queryPermission ? await h.queryPermission({mode: 'readwrite'}) : 'granted';
+    if (s === 'prompt' && ask && h.requestPermission) s = await h.requestPermission({mode: 'readwrite'});
+    return s === 'granted';
+  } catch (e) { return false; }
+}
+async function fileWrite(h, text) {
+  const w = await h.createWritable();
+  try { await w.write(text); await w.close(); }
+  catch (e) { try { await w.abort(); } catch (x) { /* already closed */ } throw e; }
+}
+const fileText = doc => JSON.stringify(doc, null, 1);
+
+/* Save: the first time, the browser asks where. After that the same file is written again. */
+async function saveToFile(as) {                        // as: ask where, even when this script already has a file
+  if (VIEW !== 'doc' || !P) return;
+  if (P.sample) touch();                               // saving the example makes it a script of your own
+  await saveDoc();                                     // a saved script belongs on the home page too
+  const doc = projectJSON(), id = doc.id, f = FILES.get(id), name = fileStem() + '.cuemark.json';
+  const done = (h, n) => fileKeep(id, {h, name: n, at: doc.updatedAt || 0, when: Date.now(), wait: false});
+  if (pick()) {
+    let h = !as && f && f.h ? f.h : null;
+    if (h) {
+      if (!(await fileMay(h, true))) return toast(`The browser did not let CueMark write to ${f.name}. Choose Save as in the More menu to pick a place.`);
+      try { await fileWrite(h, fileText(doc)); done(h, h.name); return toast(`Saved to ${h.name}.`); }
+      catch (e) { h = null; }                          // the file was moved or deleted: ask where again
+    }
+    try {
+      h = await window.showSaveFilePicker({id: 'cuemark', startIn: 'documents', suggestedName: (f && f.name) || name, types: [{description: 'CueMark script', accept: {'application/json': ['.json']}}]});
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;        // the Save window was closed
+      h = null;                                        // no Save window here (a frame, or too long since the click): download instead
+    }
+    if (h) {
+      try { await fileWrite(h, fileText(doc)); done(h, h.name); return toast(`Saved to ${h.name}. Changes go into it every 5 minutes.`); }
+      catch (e) { return toast('That file could not be written. Try another place.'); }
+    }
+  }
+  if (await saveFile(name, fileText(doc), 'application/json')) done(null, name);
+}
+
+/* Auto-save: bring a script's file up to date when the script has changed since the file was written. */
+async function fileSync(id, doc) {
+  const f = FILES.get(id);
+  if (!f || !f.h || !doc || (doc.updatedAt || 0) <= f.at) return;
+  if (!(await fileMay(f.h, false))) { f.wait = true; return; }
+  try { await fileWrite(f.h, fileText(doc)); fileKeep(id, {h: f.h, name: f.name, at: doc.updatedAt || 0, when: Date.now(), wait: false}); }
+  catch (e) { f.wait = true; }
+}
+async function autosave() {
+  try { await flushSave(); } catch (e) { /* the file can still be written */ }
+  for (const id of Array.from(FILES.keys())) {
+    const doc = P && P.id === id ? projectJSON() : STASH.has(id) ? STASH.get(id).p : null;   // only open scripts can have changed
+    await fileSync(id, doc);
+  }
+  if (!P) return;
+  setSave(saveState);
+  const f = FILES.get(P.id);
+  if (VIEW !== 'doc' || document.hidden) return;
+  if (f && f.wait && !autoTold) { autoTold = true; toast(`CueMark needs a click to keep saving to ${f.name}.`, {label: 'Save', run() { saveToFile(); }}); }
+  else if (!f && !P.sample && H.stack.length > 1 && !asked.has(P.id)) {          // a browser opens its Save window only from a click, so the timer can only offer it
+    asked.add(P.id); toast('This script is only in this browser so far.', {label: 'Save to a file', run() { saveToFile(); }});
+  }
+}
+setInterval(() => { autoNext = Date.now() + AUTO_MS; autosave(); }, AUTO_MS);
+
+function fileNote() {                                  // what the status bar says about this script's file
+  const f = P && !P.sample ? FILES.get(P.id) : null;
+  if (!f) return null;
+  if ((P.updatedAt || 0) <= f.at) return {behind: false, text: 'Saved to ' + f.name, tip: `Written at ${clock(f.when)}.` + (f.h ? ' Changes go into this file every 5 minutes.' : ' Press Save after changes for a fresh copy.')};
+  if (!f.h) return {behind: true, text: 'Edited since last file save', tip: `${f.name} was saved at ${clock(f.when)}. This browser writes a file only when you press Save. Your changes are kept in this browser in the meantime.`};
+  if (f.wait) return {behind: true, text: 'File auto-save paused', tip: `The browser needs a click before CueMark can write to ${f.name} again. Press Save.`};
+  return {behind: true, text: 'Auto-saves to file at ' + clock(autoNext), tip: `Changes since ${clock(f.when)} go into ${f.name} at ${clock(autoNext)}. They are already kept in this browser.`};
+}
+
+$('#b-save').addEventListener('click', () => saveToFile());
+if (pick()) $('#k-save').textContent += '. Add Shift to choose a new place';
+/* ---------- putting a script on the page ---------- */
 function loadProject(p) {
   const fmt = p.format === 'stage' ? 'stage' : 'film';
   P = {
-    v: 1, format: fmt, sample: !!p.sample, updatedAt: p.updatedAt || 0,
+    v: 1, id: String(p.id || rid()), format: fmt, sample: !!p.sample, updatedAt: p.updatedAt || 0, openedAt: p.openedAt || Date.now(),
     title: Object.assign({title: '', credit: fmt === 'film' ? 'Written by' : 'by', author: '', based: '', desc: '', contact: '', draft: ''}, p.title),
     cast: (Array.isArray(p.cast) ? p.cast : []).map(c => ({id: String(c.id || rid()).replace(/[^a-z0-9]/gi, '') || rid(), name: String(c.name || ''), desc: String(c.desc || ''), aliases: String(c.aliases || ''), color: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : PALETTE[0]})),
     castMeta: Object.assign({scene: '', time: ''}, p.castMeta)
@@ -2379,36 +2699,65 @@ function loadProject(p) {
   render((Array.isArray(p.blocks) ? p.blocks : []).map(b => ({t: String(b.t || ''), x: clean(b.x)})));
   H.stack = [snap()]; H.i = 0; H.kind = ''; CUR = root.firstElementChild; chipAt.clear();
   refresh(); applyZoom(); $('#toast').hidden = true;
-  setSave(P.sample ? 'idle' : cloud.on ? 'cloud' : 'local');
+  setSave(P.sample ? 'idle' : LIB.mode === 'mem' ? 'fail' : 'local');
 }
-$('#new-cancel').addEventListener('click', () => $('#dlg-new').close());
-$('#new-form').addEventListener('submit', e => {
-  e.preventDefault();
-  const f = $('#nf-stage').checked ? 'stage' : 'film', p = $('#ns-sample').checked ? sample(f) : blank(f);
-  $('#dlg-new').close();
-  loadProject(p);
-  if (!p.sample) { touch(); const el = root.lastElementChild; jump($('#p-script'), false); if (el) caretEnd(el); showAC(); }
-  else { store.set(KEY, null); stage.scrollTop = scriptTop(); }
-});
 document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey; if (!mod) return;
   const k = e.key.toLowerCase();
-  if (k === 's') { e.preventDefault(); saveLocal(); if (cloud.on) cloudLater(0); toast(P.sample ? 'This is the example script. Your own work saves as you type.' : 'Your script saves as you type.'); }
-  else if (k === 'e' && e.shiftKey) { e.preventDefault(); $('#b-export').click(); }
+  if (k === 's') { e.preventDefault(); if (VIEW === 'doc' && P && !e.repeat) saveToFile(e.shiftKey); }
+  else if (k === 'e' && e.shiftKey) { e.preventDefault(); if (VIEW === 'doc') $('#b-export').click(); }
   else if (k === 'o' && !e.shiftKey && !e.altKey) { e.preventDefault(); $('#file').click(); }
 });
+window.addEventListener('pagehide', () => { flushSave(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });   // leaving the tab: the library and any linked file are brought up to date
+
+/* The Claude page used to keep one script in the viewer's account. Bring it into the library once; nothing is written back. */
+const within = (p, ms) => Promise.race([p, new Promise((res, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+let cloudBusy = false;
+async function importCloud() {
+  if (!hosted() || cloudBusy || store.get('cuemark.cloud1')) return;
+  cloudBusy = true;
+  try {
+    const [db, user] = await Promise.all([cap('db'), cap('user')]);
+    const id = db && user ? await user.id() : null;
+    if (id) {
+      const col = db.collection('data/users/' + id), head = await within(col.doc('script').get(), 10000);
+      if (head.exists) {
+        const parts = [];
+        for (let i = 0; i < head.data().parts; i++) { const d = await within(col.doc('script-part-' + i).get(), 10000); if (!d.exists) throw new Error('missing part'); parts.push(String(d.data().json || '')); }
+        const p = JSON.parse(parts.join(''));
+        if (p && Array.isArray(p.blocks)) {
+          const title = clean(p.title && p.title.title).trim();
+          if (!(await lib.list()).some(m => m.updatedAt === p.updatedAt && m.title === title)) { p.id = rid(); p.sample = false; await lib.put(p, metaOf(p, p.updatedAt || Date.now())); if (VIEW === 'home') renderHome(); }
+        }
+      }
+      store.set('cuemark.cloud1', 1);
+    }
+  } catch (e) { /* try again on the next visit */ }
+  cloudBusy = false;
+}
 
 /* ---------- start ---------- */
-function start(hot) {
+async function start(hot) {
   app.classList.toggle('tags-on', ui.tags); $('#tags').checked = ui.tags;
   app.classList.toggle('no-side', !ui.side);
-  const saved = (hot && hot.project) || store.get(KEY), mine = saved && Array.isArray(saved.blocks);
-  bootStamp = mine ? (saved.updatedAt || 0) : 0;          // what this browser had before anything was typed
-  loadProject(mine ? saved : sample('film'));
-  stage.scrollTop = scriptTop();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyZoom(); $$('#cast-rows .ds').forEach(grow); stage.scrollTop = scriptTop(); });
-  try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({project: projectJSON()})); } catch (e) { /* not in the viewer */ }
-  initCloud(); setTimeout(initCloud, 1500);
+  await lib.init();
+  const old = store.get('cuemark.project.v1');                       // the one script that versions before 1.3 kept
+  if (old && Array.isArray(old.blocks) && !store.get('cuemark.moved')) {
+    old.id = rid(); old.sample = false;
+    try { await lib.put(old, metaOf(old, old.updatedAt || Date.now())); store.set('cuemark.moved', 1); } catch (e) { /* it stays where it was */ }
+  }
+  let ses = null, have = new Set();
+  try { ses = JSON.parse(sessionStorage.getItem('cuemark.session') || 'null'); } catch (e) { ses = null; }
+  try { have = new Set((await lib.list()).map(m => m.id)); } catch (e) { have = new Set(); }
+  if (ses && Array.isArray(ses.tabs)) for (const t of ses.tabs) if (t && have.has(t.id) && !tabOf(t.id)) TABS.push({id: t.id, title: t.title || '', format: t.format});
+  const hp = hot && hot.project && Array.isArray(hot.project.blocks) ? hot.project : null;
+  if (hp) await openDoc(hp.sample ? 'example' : String(hp.id || rid()), hp);
+  else if (ses && ses.view === 'doc' && ses.active && tabOf(ses.active)) await openDoc(ses.active);
+  else setView('home');
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { scaleMinis(); if (VIEW === 'doc') { applyZoom(); $$('#cast-rows .ds').forEach(grow); } });
+  try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => (VIEW === 'doc' && P ? {project: projectJSON()} : {})); } catch (e) { /* not in the viewer */ }
+  importCloud(); setTimeout(importCloud, 1500);
 }
 const hotApi = window.claude && window.claude.hot;
 if (hotApi && typeof hotApi.ready === 'function') hotApi.ready(start); else start((hotApi && hotApi.data) || {});
