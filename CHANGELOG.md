@@ -2,6 +2,9 @@
 
 The first heading below is the current version. The app reads this file for its version number and its Version history window.
 
+## 1.4.1 (2026-12-02)
+- Credits: a credit line at the right of the top bar opens a window naming who created and designed CueMark and who wrote the code
+
 ## 1.4.0 (2026-12-02)
 - Download script now asks which kind of file you want: PDF, Word, Pages or text
 - New Word (.docx) export, with a named style for each script element, a title page, a cast list and page numbers

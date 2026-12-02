@@ -117,6 +117,10 @@ function showVersions() {
 $('#b-ver').textContent = 'v' + VERSION;
 $('#b-ver').addEventListener('click', showVersions);
 $('#ver-close').addEventListener('click', () => $('#dlg-ver').close());
+const dlgCredits = $('#dlg-credits');                  // the credit line in the top bar opens a lightbox; a click outside it closes it
+$('#b-credit').addEventListener('click', () => dlgCredits.showModal());
+$('#cr-close').addEventListener('click', () => dlgCredits.close());
+dlgCredits.addEventListener('click', e => { if (e.target === dlgCredits) dlgCredits.close(); });
 $$('.mod-key').forEach(n => { n.textContent = isMac ? 'Cmd' : 'Ctrl'; });
 $$('.alt-key').forEach(n => { n.textContent = isMac ? 'Option' : 'Alt'; });
 

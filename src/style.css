@@ -60,6 +60,12 @@ h2,h3,p{margin:0}
 .mark::after{content:"";display:inline-block;width:.42em;height:.42em;border-radius:50%;background:currentColor;vertical-align:.6em;margin-left:.12em}
 .ver{border:0;background:none;border-radius:5px;padding:2px 6px;margin:0 4px 0 -8px;color:var(--ink-3);font:500 12.5px/1.4 var(--ui-c);font-variant-numeric:tabular-nums;cursor:pointer}
 .ver:hover{background:var(--hover);color:var(--ink)}
+.credit{flex:none;margin:0 0 6px auto;border:0;background:none;border-radius:5px;padding:2px 8px;color:var(--ink-2);font:400 14px/1.4 var(--ui);white-space:nowrap;cursor:pointer}
+.credit:hover{background:var(--hover);color:var(--ink)}
+#app[data-view="home"] .tabsbar .credit{margin-bottom:0}
+.dlg.credits{gap:8px}
+.dlg.credits p{color:var(--ink);font-size:15px}
+.dlg.credits a{color:inherit;text-underline-offset:3px}
 .doc{max-width:30ch;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
 .grow{flex:1 1 0;min-width:0}
 .btn{display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:7px;background:none;padding:6px 10px;line-height:1.2;cursor:pointer;white-space:nowrap}

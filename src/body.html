@@ -5,6 +5,7 @@
     <button class="ver" id="b-ver" type="button" title="Version history"></button>
     <div class="tabs" id="tabs" role="tablist" aria-label="Open scripts"></div>
     <button class="btn icon" id="b-newtab" type="button" aria-haspopup="menu" aria-label="New script or open a file" title="New script or open a file"><svg viewBox="0 0 16 16"><path d="M8 3.25v9.5M3.25 8h9.5"/></svg></button>
+    <button class="credit" id="b-credit" type="button" aria-haspopup="dialog">Credits</button>
   </nav>
 
   <header class="bar">
@@ -171,6 +172,14 @@
     <h2 id="ver-h">Version history</h2>
     <div class="verlist" id="ver-list"></div>
     <div class="row"><button class="btn solid" type="button" id="ver-close">Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-credits" aria-label="Credits">
+  <div class="dlg credits">
+    <p>created and designed by Github user <a href="https://github.com/cassaphim" target="_blank" rel="noopener">cassaphim</a> (Jamar Bromley)</p>
+    <p>code created by Claude Fable 5.2</p>
+    <div class="row"><button class="btn line" type="button" id="cr-close">Close</button></div>
   </div>
 </dialog>
 
