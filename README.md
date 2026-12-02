@@ -10,8 +10,8 @@ This is a movie writing software based on Celtx
 - A Cast of Characters page that gives each character a color and marks them through the script
 - A scene index that builds itself as you write
 - Clean export in standard Courier, with no colors or notes
-- **Download software** saves the app as one HTML file that runs offline; **Download script** saves the script as a PDF
-- **Open** reads Word (.docx), Apple Pages (.pages) and plain text files and formats them into script elements
+- **Download software** saves the app as one HTML file that runs offline; **Download script** saves the script as a PDF, a Word file, a Pages file or plain text
+- **Open** reads Word (.docx), Apple Pages (.pages), PDF and plain text files and formats them into script elements
 - **Save** (the disk icon) writes the script to a file on your computer. In Chrome and Edge it asks where once, then auto-saves to that file every 5 minutes
 - Every script is also kept in the browser it was written in, so nothing is lost between visits on the same device
 

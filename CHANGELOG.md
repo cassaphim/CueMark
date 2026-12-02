@@ -2,6 +2,13 @@
 
 The first heading below is the current version. The app reads this file for its version number and its Version history window.
 
+## 1.4.0 (2026-12-02)
+- Download script now asks which kind of file you want: PDF, Word, Pages or text
+- New Word (.docx) export, with a named style for each script element, a title page, a cast list and page numbers
+- New Pages (.pages) export. CueMark writes the script into a blank document saved from Pages, with a named style for each script element. Page numbers are not included; add them in Pages from the Insert menu
+- Open now reads PDF files and formats them as a script. It works with PDFs that hold real text, such as those exported by writing apps, Word, Pages, browsers and CueMark itself. Scanned pages and locked PDFs cannot be read, and Open says so
+- Word and Pages files keep more when opened: paragraph styles named for script elements are trusted, and bold, italic and underline come through
+
 ## 1.3.0 (2026-12-01)
 - Home page: your five most recent scripts as page thumbnails, with tiles to start a screenplay, start a stage play, or open a file
 - Every script you write or open is kept in this browser, so opening a file no longer replaces the one you had

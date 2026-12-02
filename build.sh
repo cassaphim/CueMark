@@ -11,7 +11,7 @@ V=$(sed -n 's/^## v\{0,1\}\([0-9][0-9.]*\).*/\1/p' CHANGELOG.md | head -1)
   cat src/body.html
   printf '%s\n' '<script type="text/plain" id="changelog">'; cat CHANGELOG.md; printf '%s\n' '</script>'
   printf '%s\n' '<script>' '(function () {' "'use strict';"
-  cat src/a_core.js src/b_tags.js src/c_editor.js src/d_ui.js src/e_index.js src/f_export.js src/fi_import.js src/fz_library.js src/fz_save.js src/g_boot.js
+  cat src/a_core.js src/b_tags.js src/c_editor.js src/d_ui.js src/e_index.js src/f_export.js src/fd_docx.js src/fp_pages_tpl.js src/fp_pages.js src/fi_import.js src/fj_pdfin.js src/fz_library.js src/fz_save.js src/g_boot.js
   printf '%s\n' '})();' '</script>' '</body>' '</html>'
 } > index.html
 echo "CueMark $V: $(wc -c < index.html) bytes"

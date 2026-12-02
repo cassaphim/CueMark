@@ -19,7 +19,7 @@
     <button class="btn icon keep" id="b-undo" type="button" aria-label="Undo" title="Undo"><svg viewBox="0 0 16 16"><path d="M5.5 2.75 2.5 5.75l3 3M2.5 5.75h6.75a3.75 3.75 0 0 1 0 7.5H7"/></svg></button>
     <button class="btn icon keep" id="b-redo" type="button" aria-label="Redo" title="Redo"><svg viewBox="0 0 16 16"><path d="m10.5 2.75 3 3-3 3M13.5 5.75H6.75a3.75 3.75 0 0 0 0 7.5H9"/></svg></button>
     <label class="switch" title="Show or hide character colors"><input type="checkbox" id="tags" checked><span>Tags</span></label>
-    <button class="btn line" id="b-open" type="button" title="Open a text, Word, Pages or project file">Open</button>
+    <button class="btn line" id="b-open" type="button" title="Open a Word, Pages, PDF, text or project file">Open</button>
     <button class="btn solid" id="b-export" type="button">Export</button>
     <button class="btn icon" id="b-more" type="button" aria-haspopup="menu" aria-label="More" title="More"><svg viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/></svg></button>
   </header>
@@ -40,7 +40,7 @@
   <main class="stage" id="stage">
     <div class="dock" id="dock" role="toolbar" aria-label="Downloads">
       <button class="btn line" id="b-dl-app" type="button" title="Save this app as one HTML file that opens offline"><svg viewBox="0 0 16 16"><path d="M8 2.5v7.75M4.75 7 8 10.25 11.25 7M2.75 13.25h10.5"/></svg>Download software</button>
-      <button class="btn solid" id="b-dl-script" type="button" title="Save the script as a clean Courier PDF"><svg viewBox="0 0 16 16"><path d="M8 2.5v7.75M4.75 7 8 10.25 11.25 7M2.75 13.25h10.5"/></svg>Download script</button>
+      <button class="btn solid" id="b-dl-script" type="button" title="Save the script as a PDF, Word, Pages or text file"><svg viewBox="0 0 16 16"><path d="M8 2.5v7.75M4.75 7 8 10.25 11.25 7M2.75 13.25h10.5"/></svg>Download script</button>
     </div>
     <section class="paper title" id="p-title" aria-label="Title page">
       <div class="tp-main">
@@ -109,7 +109,7 @@
 <div class="ac" id="ac" hidden></div>
 <div class="tip" id="tip" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
-<input type="file" id="file" accept=".txt,.fountain,.docx,.pages,.json,.md,text/plain,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.apple.pages" hidden>
+<input type="file" id="file" accept=".txt,.fountain,.docx,.pages,.pdf,.json,.md,text/plain,application/json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.apple.pages" hidden>
 
 <dialog id="dlg-export" aria-labelledby="ex-h">
   <div class="ex">
@@ -132,12 +132,26 @@
   </div>
 </dialog>
 
+<dialog id="dlg-dl" aria-labelledby="dl-h">
+  <form class="dlg" id="dl-form" method="dialog">
+    <h2 id="dl-h">Download script</h2>
+    <div class="types" role="radiogroup" aria-labelledby="dl-h">
+      <label class="type"><input type="radio" name="dl-type" value="pdf"><span class="type-n">PDF</span><span class="type-x">.pdf</span><span class="type-d">Finished pages in Courier, ready to send or print</span></label>
+      <label class="type"><input type="radio" name="dl-type" value="docx"><span class="type-n">Word</span><span class="type-x">.docx</span><span class="type-d">Editable, with a named style for each script element</span></label>
+      <label class="type"><input type="radio" name="dl-type" value="pages"><span class="type-n">Pages</span><span class="type-x" id="dl-pages-x">.pages</span><span class="type-d" id="dl-pages-d"></span></label>
+      <label class="type"><input type="radio" name="dl-type" value="txt"><span class="type-n">Text</span><span class="type-x">.txt</span><span class="type-d" id="dl-txt-d"></span></label>
+    </div>
+    <p class="dl-note">CueMark can open any of these again and format it as a script. To keep working on a script here, Save keeps everything, colors and notes included.</p>
+    <div class="row"><button class="btn line" type="button" id="dl-cancel">Cancel</button><button class="btn solid" type="submit" id="dl-go">Download</button></div>
+  </form>
+</dialog>
+
 <dialog id="dlg-keys" aria-labelledby="keys-h">
   <div class="dlg">
     <h2 id="keys-h">Writing shortcuts</h2>
     <dl class="keys">
       <dt><span class="mod-key">Ctrl</span> + S</dt><dd id="k-save">Save the script to a file</dd>
-      <dt><span class="mod-key">Ctrl</span> + O</dt><dd>Open a text, Word, Pages or project file. Dropping a file on the window works too</dd>
+      <dt><span class="mod-key">Ctrl</span> + O</dt><dd>Open a Word, Pages, PDF, text or project file. Dropping a file on the window works too</dd>
       <dt>Right-click</dt><dd>Add a new element, or change what the current line is</dd>
       <dt>Enter</dt><dd>Start the element that usually comes next</dd>
       <dt>Tab</dt><dd>Switch an empty line, or add the usual alternative</dd>

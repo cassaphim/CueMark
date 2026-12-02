@@ -1,15 +1,20 @@
-/* ---------- Open: read a text, Word or Pages file and format it as a script ---------- */
+/* ---------- Open: read a text, Word, Pages or PDF file and format it as a script ---------- */
 const SCENE_RE = /^(\d+[A-Z]?[.)]?\s+)?(INT\.?\s*\/\s*EXT\.?|EXT\.?\s*\/\s*INT\.?|I\/E\.?|INT\.?|EXT\.?|EST\.?)[\s.]/i;
 const SUB_RE = /^(LATER|MOMENTS LATER|A MOMENT LATER|CONTINUOUS|SAME TIME|BACK TO SCENE\.?|BACK TO PRESENT\.?|INTERCUT.*|MONTAGE.*|SERIES OF SHOTS.*|END (OF )?MONTAGE\.?|FLASHBACK.*|END (OF )?FLASHBACK\.?|DREAM SEQUENCE.*|SUPER:.*|TITLE CARD:.*|THE END\.?)$/;
-const STYLE_MAP = [[/\baction\b|description/, 'action'], [/scene|slug/, 'scene'], [/parenthetical|wryly/, 'paren'], [/character|speaker|\bcue\b/, 'character'], [/dialog/, 'dialogue'], [/transition/, 'transition'], [/\bshot\b/, 'shot']];
+const STYLE_MAP = [[/\baction\b|description/, 'action'], [/scene|slug/, 'scene'], [/parenthetical|wryly/, 'paren'], [/character|speaker|\bcue\b/, 'character'], [/dialog/, 'dialogue'], [/transition/, 'transition'], [/\bshot\b/, 'shot'], [/subhead/, 'sub']];
 const allCaps = s => /\p{Lu}/u.test(s) && !/\p{Ll}/u.test(s.replace(/\([^)]*\)/g, ''));
 const userErr = msg => Object.assign(new Error(msg), {user: true});
+/* Wrap text in Fountain marks: 1 bold, 2 italic, 4 underline. Spaces stay outside the marks. */
+const emMark = (t, s) => { const m = String(t).match(/^(\s*)([\s\S]*?)(\s*)$/), mk = (s & 1 ? '**' : '') + (s & 2 ? '*' : ''); return s && m[2] ? m[1] + (s & 4 ? '_' : '') + mk + m[2] + mk + (s & 4 ? '_' : '') + m[3] : String(t); };
+const emWhole = (t, x, r) => (r && r.em && /^(dialogue|action|direction)$/.test(t) ? emMark(x, r.em) : x);   // a whole line set in italics or bold keeps it, where that reads as emphasis
 
 /* A record is one paragraph as found: {x: text, ind: left indent in inches, al: 'c' | 'r' | '', st: style name, gap: blank line before}. */
 function stageBlocks(recs) {
-  const out = [], push = (t, x) => { x = clean(x).trim(); if (x) out.push({t, x}); };
+  let cur = null;
+  const out = [], push = (t, x) => { x = clean(x).trim(); if (x) out.push({t, x: emWhole(t, x, cur)}); };
   let open = false;
   for (const r of recs) {
+    cur = r;
     const x = r.x, last = out[out.length - 1]; let m;
     if (r.gap) open = false;
     if (/^act\b/i.test(x) && x.length < 24) push('act', x);
@@ -27,7 +32,8 @@ function stageBlocks(recs) {
 }
 
 function filmBlocks(recs) {
-  const out = [], push = (t, x) => { x = clean(x).trim(); if (x) out.push({t, x}); };
+  let cur = null;
+  const out = [], push = (t, x) => { x = clean(x).trim(); if (x) out.push({t, x: emWhole(t, x, cur)}); };
   const tally = new Map();
   for (const r of recs) { const v = Math.round((r.ind || 0) * 10) / 10; tally.set(v, (tally.get(v) || 0) + 1); }
   const need = Math.max(2, recs.length * 0.05), levels = Array.from(tally.keys()).sort((a, b) => a - b);
@@ -40,8 +46,10 @@ function filmBlocks(recs) {
   let speech = 0;                                                               // 0 none, 1 just after a cue or acting direction, 2 inside the lines
   for (let i = 0; i < recs.length; i++) {
     const r = recs[i], nx = recs[i + 1], x = r.x, U = x.toUpperCase(), cap = allCaps(x), rel = (r.ind || 0) - base; let m;
+    cur = r;
     if (r.gap && !layout) speech = 0;
     if ((m = x.match(/^\[\[(.*)\]\]$/))) { push('note', m[1]); speech = 0; continue; }
+    if (/^FADE IN:?$/i.test(x)) { push('transition', x); speech = 0; continue; }
     const named = r.st ? (STYLE_MAP.find(([re]) => re.test(r.st.toLowerCase())) || [])[1] : '';
     if (named) {
       push(named, named === 'paren' ? x.replace(/^\(\s*/, '').replace(/\s*\)$/, '') : x);
@@ -170,33 +178,46 @@ function docxRecs(files) {
     if (at(s, 'default') && !/^(0|false|off)$/i.test(at(s, 'default'))) normal = at(s, 'styleId');
   }
   const resolve = id => { const o = {}; for (let n = 0, s = styles.get(id); s && n < 12; n++, s = styles.get(s.base)) for (const k of ['ind', 'first', 'al', 'caps']) if (o[k] === undefined && s[k] !== undefined) o[k] = s[k]; return o; };
-  const recs = []; let gap = true;
+  const recs = [], title = {}, cast = []; let gap = true;
+  const TITLE = {title: 'title', credit: 'credit', author: 'author', source: 'based', description: 'desc', contact: 'contact', 'draft date': 'draft'};
   const doc = xml(files.get('word/document.xml'));
   for (const p of doc.getElementsByTagNameNS(W, 'p')) {
     let up = p.parentNode, nested = false;
     for (; up && up.nodeType === 1; up = up.parentNode) if (up.localName === 'p' || up.localName === 'Fallback') { nested = true; break; }
     if (nested) continue;
     const pPr = kid(p, 'pPr'), sid = at(kid(pPr, 'pStyle'), 'val') || normal, st = styles.get(sid), base = resolve(sid), own = props(pPr);
-    let text = '', capLen = 0, len = 0;
-    const walk = (node, caps) => { for (const c of node.children) { const ln = c.localName;
+    let text = '', capLen = 0, len = 0; const segs = [];
+    const put = (t, bits) => { const last = segs[segs.length - 1]; if (last && last[1] === bits) last[0] += t; else segs.push([t, bits]); };
+    const walk = (node, caps, bits) => { for (const c of node.children) { const ln = c.localName;
       if (ln === 'p' || ln === 'Fallback' || ln === 'pPr' || ln === 'rPr' || ln === 'del') continue;
-      if (ln === 't') { text += c.textContent; len += c.textContent.length; if (caps) capLen += c.textContent.length; }
-      else if (ln === 'tab') text += '\t';
-      else if (ln === 'br' || ln === 'cr') text += '\n';
-      else if (ln === 'noBreakHyphen') text += '-';
-      else if (ln === 'r') { const rp = kid(c, 'rPr'), cp = rp && kid(rp, 'caps'); walk(c, cp ? on(cp) : caps); }
-      else walk(c, caps); } };
-    walk(p, !!base.caps);
+      if (ln === 't') { put(c.textContent, bits); len += c.textContent.length; if (caps) capLen += c.textContent.length; }
+      else if (ln === 'tab') put('\t', 0);
+      else if (ln === 'br' || ln === 'cr') put('\n', 0);
+      else if (ln === 'noBreakHyphen') put('-', bits);
+      else if (ln === 'r') { const rp = kid(c, 'rPr'), cp = rp && kid(rp, 'caps'), u = rp && kid(rp, 'u');
+        walk(c, cp ? on(cp) : caps, rp ? (on(kid(rp, 'b')) ? 1 : 0) | (on(kid(rp, 'i')) ? 2 : 0) | (u && !/^none$/i.test(at(u, 'val')) ? 4 : 0) : 0); }
+      else walk(c, caps, bits); } };
+    walk(p, !!base.caps, 0);
+    const kinds = new Set(segs.filter(s => s[0].trim()).map(s => s[1])), mixed = kinds.size > 1, em = kinds.size === 1 ? kinds.values().next().value : 0;
+    text = segs.map(s => (mixed && s[1] ? emMark(s[0], s[1]) : s[0])).join('');      // emphasis inside the paragraph comes in as marks
+    const sn = st && st.name ? st.name.toLowerCase() : '';
+    if (TITLE[sn]) {                                                                // a title page that says what each line is
+      const k = TITLE[sn], parts = text.split('\t').map(s => s.replace(/\s+/g, ' ').trim());
+      if (parts[0]) title[k] = title[k] ? title[k] + (k === 'contact' ? '\n' : ' ') + parts[0] : parts[0];
+      if (k === 'contact' && parts[1]) title.draft = parts[1];
+      continue;
+    }
+    if (/^cast (heading|list|note)$/.test(sn)) { const m = sn === 'cast list' && text.match(/^([^:\t]+):\s*([\s\S]*)$/); if (m) cast.push({name: m[1].trim(), desc: m[2].replace(/\s+/g, ' ').trim()}); continue; }
     const ind0 = (own.ind !== undefined ? own.ind : base.ind || 0) + (own.first !== undefined ? own.first : base.first || 0), al = own.al !== undefined ? own.al : base.al || '';
     const caps = len > 0 && capLen === len, name = st && st.name && !/^(normal|default|body text|standard|text body)/i.test(st.name) ? st.name : '';
     for (const part of text.split('\n')) {
       const lead = (part.match(/^[\t ]*/) || [''])[0], x = part.trim();
       if (!x) { gap = true; continue; }
       const tabs = (lead.match(/\t/g) || []).length;
-      recs.push({x: (caps ? x.toUpperCase() : x).replace(/\t+/g, ' '), ind: Math.max(0, ind0) + tabs * 0.5 + (lead.length - tabs) * 0.08, al, st: name, gap}); gap = false;
+      recs.push({x: (caps ? x.toUpperCase() : x).replace(/\t+/g, ' '), ind: Math.max(0, ind0) + tabs * 0.5 + (lead.length - tabs) * 0.08, al, st: name, gap, em}); gap = false;
     }
   }
-  return {recs, title: {}};
+  return {recs, title, cast, force: recs.some(r => /^stage /i.test(r.st)) ? 'stage' : ''};
 }
 
 /* ---- Apple Pages: zip of Snappy-compressed protobuf archives; the text sits in TSWP storage messages ---- */
@@ -238,19 +259,45 @@ function pbEach(u, each) {
     else if (w === 5) p += 4; else if (w === 1) p += 8; else return;
   }
 }
-function iwaStorages(u, out) {
+/* What a script needs from one unpacked .iwa stream: the text storages, and the paragraph and character styles they point at. */
+function iwaStorages(u, out, styles) {
   const td = new TextDecoder();
   for (let p = 0; p < u.length;) {
     let n; [n, p] = varint(u, p);
     if (!n || p + n > u.length) return;
-    const msgs = [];
-    pbEach(u.subarray(p, p + n), (f, w, v) => { if (f === 2 && w === 2) { const m = {type: 0, len: 0}; pbEach(v, (g, w2, x) => { if (w2 === 0 && g === 1) m.type = x; else if (w2 === 0 && g === 3) m.len = x; }); msgs.push(m); } });
+    const msgs = []; let id = 0;
+    pbEach(u.subarray(p, p + n), (f, w, v) => {
+      if (f === 1 && w === 0) id = v;
+      else if (f === 2 && w === 2) { const m = {type: 0, len: 0}; pbEach(v, (g, w2, x) => { if (w2 === 0 && g === 1) m.type = x; else if (w2 === 0 && g === 3) m.len = x; }); msgs.push(m); }
+    });
     p += n;
     for (const m of msgs) {
-      if (m.type === 2001 || m.type === 2005) {                                   // TSWP.StorageArchive: kind = field 1 (0 is the body), text = field 3
-        let kind = 3; const text = [];
-        pbEach(u.subarray(p, p + m.len), (f, w, v) => { if (f === 1 && w === 0) kind = v; else if (f === 3 && w === 2) text.push(td.decode(v)); });
-        out.push({kind, text: text.join('')});
+      const b = u.subarray(p, p + m.len);
+      if (m.type === 2001 || m.type === 2005) {                                   // TSWP.StorageArchive: kind = field 1 (0 is the body), text = 3, paragraph styles = 5, character styles = 8
+        let kind = 3; const text = [], ps = [], cs = [];
+        pbEach(b, (f, w, v) => {
+          if (f === 1 && w === 0) kind = v; else if (f === 3 && w === 2) text.push(td.decode(v));
+          else if ((f === 5 || f === 8) && w === 2) pbEach(v, (g, w2, e) => {
+            if (g !== 1 || w2 !== 2) return;
+            let at = 0, ref = 0;
+            pbEach(e, (h, w3, x) => { if (h === 1 && w3 === 0) at = x; else if (h === 2 && w3 === 2) pbEach(x, (k, w4, y) => { if (k === 1 && w4 === 0) ref = y; }); });
+            (f === 5 ? ps : cs).push([at, ref]);
+          });
+        });
+        out.push({kind, text: text.join(''), ps, cs});
+      } else if ((m.type === 2022 || m.type === 2021) && styles && m === msgs[0]) {  // a paragraph or character style: its name, and the settings that bear on a script
+        const s = {name: '', left: 0, al: 0, before: 0, bits: 0};
+        try {
+          for (const x of pbFields(b)) {
+            if (x.f === 1 && x.w === 2) pbEach(x.v, (g, w2, y) => { if (g === 1 && w2 === 2) s.name = td.decode(y); });
+            else if (x.f === 11 && x.w === 2) { for (const c of pbFields(x.v)) if (c.w === 0 && c.v) s.bits |= c.f === 1 ? 1 : c.f === 2 ? 2 : c.f === 11 ? 4 : 0; }
+            else if (x.f === 12 && x.w === 2) for (const c of pbFields(x.v)) {
+              if (c.f === 1 && c.w === 0) s.al = c.v;
+              else if (c.w === 5) { const val = new DataView(c.v.buffer, c.v.byteOffset, 4).getFloat32(0, true); if (c.f === 11) s.left = val; else if (c.f === 21) s.before = val; }
+            }
+          }
+          styles.set(id, s);
+        } catch (e) { /* a style we cannot read just goes unnamed */ }
       }
       p += m.len;
     }
@@ -260,19 +307,48 @@ async function pagesRecs(files) {
   if (files.has('Index.zip')) (await unzip(files.get('Index.zip').slice().buffer, n => /\.iwa$/.test(n))).forEach((v, k) => files.set(k, v));
   const names = Array.from(files.keys()).filter(n => /\.iwa$/.test(n)).sort((a, b) => (/Document\.iwa$/.test(b) ? 1 : 0) - (/Document\.iwa$/.test(a) ? 1 : 0));
   if (!names.length) throw userErr('That Pages file is in an older format. In Pages, choose File, Export To, Word, then open the .docx here.');
-  const found = [];
-  for (const n of names) { try { iwaStorages(iwaBytes(files.get(n)), found); } catch (e) { /* skip an archive we cannot read */ } }
+  const found = [], styles = new Map();
+  for (const n of names) { try { iwaStorages(iwaBytes(files.get(n)), found, styles); } catch (e) { /* skip an archive we cannot read */ } }
   const real = found.filter(s => s.text.trim()), bodies = real.filter(s => s.kind === 0);
   const pick = bodies.length ? bodies : real.sort((a, b) => b.text.length - a.text.length).slice(0, 1);
-  const text = pick.map(s => s.text).join('\n').replace(/[\u2028\u2029\u000b\u000c\u0004\u0005]/g, '\n').replace(/[\ufffc\ufeff\u0000-\u0008\u000e-\u001f]/g, '');
-  const recs = []; let gap = true;
-  for (const line of text.split('\n')) {
-    const lead = (line.match(/^[\t ]*/) || [''])[0], x = line.trim();
-    if (!x) { gap = true; continue; }
-    const tabs = (lead.match(/\t/g) || []).length;
-    recs.push({x: x.replace(/\t+/g, ' '), ind: tabs * 0.5 + (lead.length - tabs) * 0.08, al: '', st: '', gap}); gap = false;
+  const recs = [], title = {}; let gap = true;
+  for (const s of pick) {
+    const t = s.text, pages = [[]]; let pi = 0, ci = 0, cur = null, bits = 0, a = 0;
+    for (let i = 0; i <= t.length; i++) {                                         // a paragraph ends at a return, or at a page, section or column break
+      const ch = i < t.length ? t.charCodeAt(i) : 10;
+      if (ch !== 10 && ch !== 5 && ch !== 4 && ch !== 12 && ch !== 0x2029) continue;
+      while (pi < s.ps.length && s.ps[pi][0] <= a) { cur = styles.get(s.ps[pi][1]) || cur; pi++; }   // an entry that names no style carries the one before it on
+      let line = '';
+      for (let j = a; j < i;) {                                                   // character styles that mean bold, italic or underline come in as marks
+        while (ci < s.cs.length && s.cs[ci][0] <= j) { bits = s.cs[ci][1] ? (styles.get(s.cs[ci][1]) || {bits: 0}).bits : 0; ci++; }
+        const to = ci < s.cs.length ? Math.min(i, s.cs[ci][0]) : i;
+        line += emMark(t.slice(j, to), bits); j = to;
+      }
+      pages[pages.length - 1].push({line: line.replace(/[\ufffc\ufeff\u0000-\u0008\u000e-\u001f]/g, ''), st: cur});
+      if (ch === 5 || ch === 4) pages.push([]);
+      a = i + 1;
+    }
+    pages.forEach((pg, n) => {
+      const full = pg.filter(x => x.line.trim());
+      if (!full.length) { gap = true; return; }
+      if (/^(cast of characters|dramatis personae|characters|cast)$/i.test(full[0].line.trim())) return;       // a cast list page is not part of the script
+      if (n === 0 && pages.length > 1 && full.length <= 14 && full.some(x => x.st && /^title$/i.test(x.st.name))) {   // a title page: a Title line, then its own page break
+        const tp = full.map(x => x.line.replace(/\s+/g, ' ').trim()), k = tp.findIndex(x => /^((written|screenplay|story|a play)\s+)?by\b.{0,12}$/i.test(x));
+        title.title = (k > 0 ? tp.slice(0, k) : tp.slice(0, 1)).join(' ');
+        if (k > 0) { title.credit = tp[k]; if (tp[k + 1]) title.author = tp[k + 1]; }
+        return;
+      }
+      for (const x of pg) for (const part of x.line.split(/[\u2028\u000b]/)) {
+        const lead = (part.match(/^[\t ]*/) || [''])[0], text = part.trim(), st = x.st;
+        if (!text) { gap = true; continue; }
+        const tabs = (lead.match(/\t/g) || []).length;
+        recs.push({x: text.replace(/\t+/g, ' '), ind: (st ? Math.max(0, st.left) / 72 : 0) + tabs * 0.5 + (lead.length - tabs) * 0.08, al: st && st.al === 2 ? 'c' : st && st.al === 1 ? 'r' : '',
+          st: st && st.name && !/^(body|default|none)$/i.test(st.name) ? st.name : '', gap: gap || !!(st && st.before >= 6)}); gap = false;
+      }
+      gap = true;
+    });
   }
-  return {recs, title: {}};
+  return {recs, title, force: recs.some(r => /^stage /i.test(r.st)) ? 'stage' : ''};
 }
 
 /* ---- putting an opened file on the page ---- */
@@ -283,7 +359,8 @@ async function openFile(f) {
   try {
     const buf = await f.arrayBuffer(), u = new Uint8Array(buf);
     if (u[0] === 0xd0 && u[1] === 0xcf && u[2] === 0x11 && u[3] === 0xe0) throw userErr('That is an older Word file (.doc). In Word, save it as .docx, then open that.');
-    if (u[0] === 0x50 && u[1] === 0x4b) {
+    if (u[0] === 0x25 && u[1] === 0x50 && u[2] === 0x44 && u[3] === 0x46) got = await pdfImport(u);
+    else if (u[0] === 0x50 && u[1] === 0x4b) {
       if (typeof DecompressionStream === 'undefined') throw userErr('This browser cannot unpack Word or Pages files. Try a current Chrome, Edge, Safari or Firefox.');
       const files = await unzip(buf, n => n === 'word/document.xml' || n === 'word/styles.xml' || /^Index\/.*\.iwa$/.test(n) || n === 'Index.zip');
       if (files.has('word/document.xml')) got = docxRecs(files);
@@ -304,14 +381,16 @@ async function openFile(f) {
       got = textRecs(txt);
     }
   } catch (e) { return toast(e && e.user ? e.message : 'CueMark could not read that file.'); }
-  const res = autoFormat(got.recs, {title: got.title});
+  const res = autoFormat(got.recs, {title: got.title, force: got.force});
   if (!res.blocks.length) return toast('No script text was found in that file.');
   const np = blank(res.format); np.blocks = res.blocks;
   np.title.title = res.title.title || stem;
-  for (const k of ['author', 'credit', 'based', 'draft', 'contact']) if (res.title[k]) np.title[k] = res.title[k];
-  const said = new Map();                                                        // anyone who speaks twice or more joins the cast
+  for (const k of ['author', 'credit', 'based', 'draft', 'contact', 'desc']) if (res.title[k]) np.title[k] = res.title[k];
+  for (const c of got.cast || []) if (c.name && np.cast.length < 40) np.cast.push({id: rid(), name: c.name, desc: c.desc || '', aliases: '', color: nextColor(np.cast)});   // a cast list the file spells out
+  const listed = who => np.cast.some(c => { const n = c.name.toUpperCase(); return n === who || n.startsWith(who + ' ') || n.endsWith(' ' + who); });
+  const said = new Map();                                                        // anyone else who speaks twice or more joins the cast
   for (const b of res.blocks) if (b.t === 'character') { const n = cueName(b.x); if (n) said.set(n, (said.get(n) || 0) + 1); }
-  said.forEach((n, who) => { if (n >= 2 && np.cast.length < 40) np.cast.push({id: rid(), name: titleCase(who), desc: '', aliases: '', color: nextColor(np.cast)}); });
+  said.forEach((n, who) => { if (n >= 2 && np.cast.length < 40 && !listed(who)) np.cast.push({id: rid(), name: titleCase(who), desc: '', aliases: '', color: nextColor(np.cast)}); });
   openAsNew(np, `Opened ${name}: ${plural(res.blocks.length, 'line')} formatted` + (np.cast.length ? `, ${plural(np.cast.length, 'character')} tagged.` : '.'));
 }
 $('#file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; openFile(f); });

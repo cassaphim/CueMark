@@ -182,7 +182,7 @@ $('#b-home').addEventListener('click', () => { flushSave(); setView('home'); });
 $('#b-newtab').addEventListener('click', () => {
   if (justShut('newtab')) return;
   const r = $('#b-newtab').getBoundingClientRect(), it = (a, l, hint) => `<button type="button" role="menuitem" data-act="${a}"><span class="lab">${l}</span>${hint ? `<span class="hint">${hint}</span>` : ''}</button>`;
-  openMenu(it('film', 'New screenplay') + it('stage', 'New stage play') + it('open', 'Open a file', 'Word, Pages, text or project'), r.left, r.bottom + 6, {kind: 'new', owner: 'newtab', pick(b) {
+  openMenu(it('film', 'New screenplay') + it('stage', 'New stage play') + it('open', 'Open a file', 'Word, Pages, PDF, text or project'), r.left, r.bottom + 6, {kind: 'new', owner: 'newtab', pick(b) {
     const a = b.dataset.act; closeMenu();
     if (a === 'open') $('#file').click(); else newDoc(a);
   }});
@@ -207,7 +207,7 @@ async function renderHome() {
   $('#starts').innerHTML =
     `<div class="tile" data-new="film"><button type="button" class="tile-open"><span class="sheet blank">${skeletonHTML('film')}<span class="plus" aria-hidden="true"></span></span><span class="tile-t">New screenplay</span><span class="tile-k">Blank, in film layout</span></button></div>` +
     `<div class="tile" data-new="stage"><button type="button" class="tile-open"><span class="sheet blank">${skeletonHTML('stage')}<span class="plus" aria-hidden="true"></span></span><span class="tile-t">New stage play</span><span class="tile-k">Blank, in playscript layout</span></button></div>` +
-    `<div class="tile" data-new="open"><button type="button" class="tile-open"><span class="sheet drop"><span class="arrow" aria-hidden="true"></span><span class="drop-t">Choose a file, or drop one anywhere</span></span><span class="tile-t">Open a file</span><span class="tile-k">Word, Pages, text or project file</span></button></div>`;
+    `<div class="tile" data-new="open"><button type="button" class="tile-open"><span class="sheet drop"><span class="arrow" aria-hidden="true"></span><span class="drop-t">Choose a file, or drop one anywhere</span></span><span class="tile-t">Open a file</span><span class="tile-k">Word, Pages, PDF, text or project file</span></button></div>`;
   $('#home-foot').textContent = LIB.mode === 'mem'
     ? 'This browser is not letting CueMark store anything, so scripts last only until this tab closes. Save each script to a file to keep your work.'
     : 'Scripts are kept in this browser, on this device. Save a script to a file to back it up or move it to another computer.';

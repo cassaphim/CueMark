@@ -96,7 +96,7 @@ $('#b-more').addEventListener('click', () => {
   if (justShut('more')) return;
   const r = $('#b-more').getBoundingClientRect(), other = P.format === 'film' ? 'stage' : 'film';
   const it = (a, l, hint) => `<button type="button" role="menuitem" data-act="${a}"><span class="lab">${l}</span>${hint ? `<span class="hint">${hint}</span>` : ''}</button>`;
-  openMenu(it('film', 'New screenplay') + it('stage', 'New stage play') + it('open', 'Open', 'Text, Word, Pages or project file') + it('save', 'Save to a file', (isMac ? 'Cmd' : 'Ctrl') + ' S') + (pick() ? it('saveas', 'Save as', 'Choose a new place') : '') + '<hr>' + it('fmt', 'Switch to ' + F[other].name.toLowerCase() + ' format') + it('keys', 'Shortcuts') + it('ver', 'Version history', 'v' + VERSION),
+  openMenu(it('film', 'New screenplay') + it('stage', 'New stage play') + it('open', 'Open', 'Word, Pages, PDF, text or project') + it('save', 'Save to a file', (isMac ? 'Cmd' : 'Ctrl') + ' S') + (pick() ? it('saveas', 'Save as', 'Choose a new place') : '') + '<hr>' + it('fmt', 'Switch to ' + F[other].name.toLowerCase() + ' format') + it('keys', 'Shortcuts') + it('ver', 'Version history', 'v' + VERSION),
     r.right - 250, r.bottom + 6, {kind: 'more', owner: 'more', pick(b) {
       const a = b.dataset.act; closeMenu();
       if (a === 'film' || a === 'stage') newDoc(a);

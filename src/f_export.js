@@ -314,9 +314,24 @@ $('#b-dl-app').addEventListener('click', async () => {
   if (!src) return toast('The app file could not be put together here.');
   saveFile('CueMark-' + VERSION + '.html', src, 'text/html');
 });
-$('#b-dl-script').addEventListener('click', () => {
-  const pages = allPages($('#ex-title').checked, $('#ex-cast').checked);
-  saveFile(fileStem() + '.pdf', makePDF(pages, {title: clean(P.title.title).trim() || 'Untitled', author: clean(P.title.author).trim()}), 'application/pdf');
+const dlgDl = $('#dlg-dl');
+$('#b-dl-script').addEventListener('click', () => {                 // ask which kind of file
+  $('#dl-txt-d').textContent = P.format === 'film' ? 'Plain text in Fountain markup, which most screenwriting apps read' : 'Plain text, laid out with spaces';
+  $('#dl-pages-x').textContent = hosted() ? '.docx' : '.pages';         // the Claude page cannot hand over a .pages file, so there Pages gets the Word file
+  $('#dl-pages-d').textContent = hosted() ? 'Saved here as a Word file, which Pages opens with the layout in place' : 'Opens in Pages on Mac, iPad and iPhone, with a named style for each script element';
+  const on = dlgDl.querySelector(`input[value="${ui.dl || 'pdf'}"]`) || dlgDl.querySelector('input');
+  on.checked = true; dlgDl.showModal(); on.focus();
+});
+$('#dl-cancel').addEventListener('click', () => dlgDl.close());
+dlgDl.addEventListener('dblclick', e => { if (e.target.closest('.type')) $('#dl-form').requestSubmit(); });
+$('#dl-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const kind = (dlgDl.querySelector('input:checked') || {}).value || 'pdf', stem = fileStem(), wt = $('#ex-title').checked, wc = $('#ex-cast').checked;
+  ui.dl = kind; store.set('cuemark.ui', ui); dlgDl.close();
+  if (kind === 'pdf') saveFile(stem + '.pdf', makePDF(allPages(wt, wc), {title: clean(P.title.title).trim() || 'Untitled', author: clean(P.title.author).trim()}), 'application/pdf');
+  else if (kind === 'txt') saveFile(stem + '.txt', scriptText(), 'text/plain');
+  else if (kind === 'pages' && !hosted()) { try { saveFile(stem + '.pages', await makePages(wt, wc), 'application/vnd.apple.pages'); } catch (err) { toast('The Pages file could not be put together in this browser.'); } }
+  else { try { saveFile(stem + '.docx', await makeDocx(wt, wc), DOCX_MIME); } catch (err) { toast('The Word file could not be put together in this browser.'); } }
 });
 
 /* ---------- export ---------- */
