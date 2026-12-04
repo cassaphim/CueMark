@@ -6,6 +6,7 @@ CueMark is a screenwriting app that ships as one file, `index.html`.
 - `CHANGELOG.md` is the single source for versions. Its first `## x.y.z (date)` heading is the current version. The build stamps it into the page and embeds the file for the in-app Version history window.
 - `src/fp_pages_tpl.js` is generated. It is the blank Pages document that .pages export writes into, built by `tools/bake_pages_template.py` from `tools/pagesSample.pages`. Rebuild it with that script; do not edit it by hand.
 - A new top-level element in `src/body.html` must also be added to the `mine` list in `src/a_core.js`, or the copy saved by Download software will be missing it.
+- `src/fz_github.js` writes into repositories that belong to writers: `scripts/<id>.cuemark.json` for each script and `scripts/removed.json` for removals. Older copies of the app keep reading those files, so change that layout only in ways an older copy will ignore. It talks to `api.github.com` and nowhere else.
 
 ## Every change to `main`
 

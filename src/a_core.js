@@ -2,7 +2,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const SELF = (() => {
   try {
-    const mine = ['app', 'menu', 'ac', 'tip', 'toast', 'file', 'dlg-export', 'dlg-dl', 'dlg-keys', 'dlg-ver', 'dlg-credits', 'printroot'];   // every top-level element in body.html
+    const mine = ['app', 'menu', 'ac', 'tip', 'toast', 'file', 'dlg-export', 'dlg-dl', 'dlg-keys', 'dlg-ver', 'dlg-gh', 'dlg-credits', 'printroot'];   // every top-level element in body.html
     const head = Array.from(document.head.children).filter(n => n.tagName === 'META' || n.tagName === 'TITLE' || (n.tagName === 'LINK' && /fonts\.g/.test(n.href || ''))).map(n => n.outerHTML).join('\n');
     return {head, css: $('#appcss').textContent, body: mine.map(id => document.getElementById(id).outerHTML).join('\n'), log: document.getElementById('changelog').outerHTML, js: document.currentScript.textContent};
   } catch (e) { return null; }

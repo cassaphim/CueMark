@@ -71,6 +71,7 @@ async function start(hot) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { scaleMinis(); if (VIEW === 'doc') { applyZoom(); $$('#cast-rows .ds').forEach(grow); } });
   try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => (VIEW === 'doc' && P ? {project: projectJSON()} : {})); } catch (e) { /* not in the viewer */ }
   importCloud(); setTimeout(importCloud, 1500);
+  ghShow(); ghVisit();
 }
 const hotApi = window.claude && window.claude.hot;
 if (hotApi && typeof hotApi.ready === 'function') hotApi.ready(start); else start((hotApi && hotApi.data) || {});

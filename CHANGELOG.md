@@ -2,6 +2,14 @@
 
 The first heading below is the current version. The app reads this file for its version number and its Version history window.
 
+## 1.5.0 (2026-12-04)
+- Connect a GitHub repository: a band at the top of the home page connects CueMark to a private repository on your own GitHub account. Every script on the device is copied there, and the scripts in it appear in CueMark on any other device you connect
+- Connecting takes three steps in one window: make the repository, make a key that opens only that repository, paste the key. GitHub's pages open with the settings already filled in
+- Changes go to the repository every 5 minutes, when you return to the home page, when you close a script, and when you press Sync now. The status bar says whether the open script is synced
+- If the same script was changed on two devices, both versions are kept. Removing a script removes it from the repository and from your other devices, unless one of them has changed it since
+- The key is kept in the browser and sent only to GitHub. Disconnect, under Manage, removes it. CueMark has no server of its own and never sees your scripts
+- Not available on the copy of CueMark that runs inside Claude, which cannot reach GitHub
+
 ## 1.4.1 (2026-12-02)
 - Credits: a credit line at the right of the top bar opens a window naming who created and designed CueMark and who wrote the code
 

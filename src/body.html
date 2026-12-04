@@ -92,6 +92,15 @@
   </footer>
 
   <main class="home" id="home" aria-label="Home">
+    <div class="gh-bar" id="gh-bar" hidden>
+      <div class="gh-in">
+        <p class="gh-t" id="gh-t" role="status"></p>
+        <span class="gh-b">
+          <button class="btn line" id="gh-sync" type="button" hidden>Sync now</button>
+          <button class="btn solid" id="gh-go" type="button" aria-haspopup="dialog">Connect</button>
+        </span>
+      </div>
+    </div>
     <div class="home-in">
       <section aria-labelledby="h-recent">
         <div class="home-h"><h2 id="h-recent">Recent</h2><button class="btn sm line" id="b-all" type="button" hidden></button></div>
@@ -172,6 +181,50 @@
     <h2 id="ver-h">Version history</h2>
     <div class="verlist" id="ver-list"></div>
     <div class="row"><button class="btn solid" type="button" id="ver-close">Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-gh" aria-labelledby="gh-h">
+  <form class="dlg gh" id="gh-setup" novalidate>
+    <h2 id="gh-h">Connect a GitHub repository</h2>
+    <p>CueMark keeps a copy of every script in a private repository on your own GitHub account, and brings them into CueMark on any device you connect. All it takes is a free GitHub account.</p>
+    <ol class="steps" id="gh-steps">
+      <li class="step" data-step="1">
+        <h3>Make a private repository</h3>
+        <p>GitHub opens with the name and Private filled in. Press <b>Create repository</b> there, then come back to this window.</p>
+        <div class="step-row">
+          <label class="fld grow"><span>Repository name</span><input id="gh-repo" type="text" value="cuemark-scripts" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></label>
+          <a class="btn line" id="gh-new" href="https://github.com/new" target="_blank" rel="noopener" title="Opens GitHub in a new tab">Create it on GitHub</a>
+        </div>
+        <p class="step-note">Already have one, from here or another device? Type its name and go on to step 2.</p>
+      </li>
+      <li class="step" data-step="2">
+        <h3>Make a key for that repository</h3>
+        <p>On the page that opens, find <b>Repository access</b>, choose <b>Only select repositories</b> and pick <b id="gh-pick">cuemark-scripts</b>. Press <b>Generate token</b> at the bottom, then copy the key GitHub shows you.</p>
+        <div class="step-row">
+          <a class="btn line" id="gh-key" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" title="Opens GitHub in a new tab">Make a key on GitHub</a>
+        </div>
+        <p class="step-note">The rest of that page is filled in for you: the key can read and save files in the repository you pick, and nothing else. It lasts a year.</p>
+      </li>
+      <li class="step" data-step="3">
+        <h3>Paste the key here</h3>
+        <div class="step-row">
+          <label class="fld grow"><span>Key from GitHub</span><input id="gh-token" type="password" placeholder="github_pat_" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></label>
+          <button class="btn solid" id="gh-connect" type="submit">Connect</button>
+        </div>
+        <p class="step-msg" id="gh-msg" role="alert" hidden></p>
+        <p class="step-note">The key is kept in this browser and sent only to GitHub. On a shared computer, disconnect when you are done.</p>
+      </li>
+    </ol>
+    <div class="row"><button class="btn line" type="button" id="gh-cancel">Not now</button></div>
+  </form>
+  <div class="dlg gh" id="gh-linked" hidden>
+    <h2>GitHub repository</h2>
+    <p id="gh-l1"></p>
+    <p id="gh-l2"></p>
+    <p>Every script on this device is copied there, and scripts saved there from your other devices show up here. Changes go up every 5 minutes, when you come back to the home page, and when you press Sync now. Removing a script here removes it from the repository too.</p>
+    <p class="step-note">Disconnect takes the key out of this browser. Your scripts stay on this device and in the repository.</p>
+    <div class="row"><button class="btn line" type="button" id="gh-off">Disconnect</button><span class="grow"></span><button class="btn line" type="button" id="gh-now">Sync now</button><button class="btn solid" type="button" id="gh-done">Done</button></div>
   </div>
 </dialog>
 

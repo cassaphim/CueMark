@@ -14,6 +14,7 @@ This is a movie writing software based on Celtx
 - **Open** reads Word (.docx), Apple Pages (.pages), PDF and plain text files and formats them into script elements
 - **Save** (the disk icon) writes the script to a file on your computer. In Chrome and Edge it asks where once, then auto-saves to that file every 5 minutes
 - Every script is also kept in the browser it was written in, so nothing is lost between visits on the same device
+- **Connect a GitHub repository** (the band on the home page) keeps a copy of every script in a private repository on your own GitHub account and brings them into CueMark on any device you connect. It works with a key you make on GitHub for that one repository; there is no CueMark server
 
 ## Versions
 

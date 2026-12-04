@@ -98,7 +98,7 @@ let VIEW = 'home', saveT = 0, saveState = '', saving = Promise.resolve(), askedP
 const tabOf = id => TABS.find(t => t.id === id);
 function setSave(st) {
   saveState = st;
-  const el = $('#st-save'), note = st === 'local' || st === 'fail' ? fileNote() : null;
+  const el = $('#st-save'), note = st === 'local' || st === 'fail' ? fileNote() || ghNote() : null;
   el.textContent = note ? note.text : {idle: 'Example script', saving: 'Saving', local: 'Saved on this device', fail: 'Not saved'}[st] || '';
   el.title = note ? note.tip : {idle: 'The example is not kept until you change it.', local: 'Kept in this browser on this device. Press Save for a file you can move or back up.', fail: 'This browser would not store the script. Press Save to keep your work in a file.'}[st] || '';
   const f = P && !P.sample ? FILES.get(P.id) : null;
@@ -138,7 +138,7 @@ function renderTabs() {
 function setView(v) {
   VIEW = v; app.dataset.view = v;
   hideAC(); closeMenu(); hideTip();
-  if (v === 'home') renderHome(); else { applyZoom(); status(); }
+  if (v === 'home') { renderHome(); ghVisit(); } else { applyZoom(); status(); }
   renderTabs(); saveSession();
 }
 async function openDoc(id, fresh) {                    // fresh: a script that is not in the library yet (new, imported, the example)
@@ -164,6 +164,7 @@ function closeTab(id) {
   const cur = P && P.id === id;
   if (cur) flushSave();
   fileSync(id, cur ? projectJSON() : (STASH.get(id) || {}).p);
+  if (GH.on) ghSoon(1500);                             // a script that was just closed goes to GitHub now
   TABS.splice(i, 1); STASH.delete(id);
   if (cur && VIEW === 'doc') { const next = TABS[i] || TABS[i - 1]; if (next) return openDoc(next.id); return setView('home'); }
   renderTabs(); saveSession();
@@ -193,13 +194,14 @@ let HOME = [];
 function tileHTML(m, example) {
   const name = esc(m.title || 'Untitled script'), kind = example ? 'Example screenplay' : F[m.format === 'stage' ? 'stage' : 'film'].name;
   return `<div class="tile" data-id="${esc(m.id)}"><button type="button" class="tile-open" title="Open ${name}"><span class="sheet">${miniHTML(m.thumb || {}, m.format)}</span><span class="tile-t">${name}</span><span class="tile-k">${kind}</span></button>` +
-    (example ? '' : `<button type="button" class="tile-x" aria-label="Remove ${name} from this device" title="Remove from this device">×</button>`) + '</div>';
+    (example ? '' : `<button type="button" class="tile-x" aria-label="Remove ${name} from ${GH.on ? 'this device and GitHub' : 'this device'}" title="Remove from ${GH.on ? 'this device and GitHub' : 'this device'}">×</button>`) + '</div>';
 }
 async function renderHome() {
   let metas = [];
   try { await flushSave(); metas = await lib.list(); } catch (e) { metas = []; }   // wait for the script being left, so its card is current
   HOME = metas;
   if (VIEW !== 'home') return;
+  ghShow();
   const shown = showAll ? metas : metas.slice(0, 5);
   if (metas.length) $('#recent').innerHTML = shown.map(m => tileHTML(m)).join('');
   else { const p = sample('film'); p.id = 'example'; $('#recent').innerHTML = tileHTML(metaOf(p, 0), true) + '<p class="home-none">Scripts you write or open show up here, most recent first. The example is a place to look around.</p>'; }
@@ -210,6 +212,7 @@ async function renderHome() {
     `<div class="tile" data-new="open"><button type="button" class="tile-open"><span class="sheet drop"><span class="arrow" aria-hidden="true"></span><span class="drop-t">Choose a file, or drop one anywhere</span></span><span class="tile-t">Open a file</span><span class="tile-k">Word, Pages, PDF, text or project file</span></button></div>`;
   $('#home-foot').textContent = LIB.mode === 'mem'
     ? 'This browser is not letting CueMark store anything, so scripts last only until this tab closes. Save each script to a file to keep your work.'
+    : GH.on ? `Scripts are kept in this browser, and in ${ghName()} on GitHub. Save a script to a file for a copy of your own.`
     : 'Scripts are kept in this browser, on this device. Save a script to a file to back it up or move it to another computer.';
   scaleMinis();
 }
@@ -225,9 +228,10 @@ $('#home').addEventListener('click', async e => {
   let doc = null; const meta = HOME.find(m => m.id === id);
   try { doc = await lib.get(id); await lib.del(id); } catch (err) { return toast('That script could not be removed.'); }
   if (tabOf(id)) closeTab(id);
-  const file = fileDrop(id);
+  const file = fileDrop(id), synced = !!GH.on && !!GH.s.files[id];
+  ghGone(id, meta && meta.title);
   renderHome();
-  toast((meta && meta.title ? meta.title : 'Untitled script') + ' removed from this device.', doc && meta ? {label: 'Undo', run() { if (file) fileKeep(id, file); lib.put(doc, meta).then(renderHome, () => {}); }} : null);
+  toast((meta && meta.title ? meta.title : 'Untitled script') + (synced ? ' removed from this device and GitHub.' : ' removed from this device.'), doc && meta ? {label: 'Undo', run() { if (file) fileKeep(id, file); lib.put(doc, meta).then(() => { ghBack(id); renderHome(); }, () => {}); }} : null);
 });
 $('#b-all').addEventListener('click', () => { showAll = !showAll; renderHome(); });
 if (window.ResizeObserver) new ResizeObserver(scaleMinis).observe($('#home'));

@@ -72,6 +72,7 @@ async function autosave() {
     const doc = P && P.id === id ? projectJSON() : STASH.has(id) ? STASH.get(id).p : null;   // only open scripts can have changed
     await fileSync(id, doc);
   }
+  ghSync('tick');                                      // the same moment brings the GitHub copies up to date
   if (!P) return;
   setSave(saveState);
   const f = FILES.get(P.id);
